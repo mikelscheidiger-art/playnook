@@ -128,6 +128,7 @@
       Ton.init(); localStorage.setItem("puck-modus", modus); localStorage.setItem("puck-stufe", stufe);
       toreB = 0; toreR = 0; zustand = "spiel"; zeigen(null);
       blau.x = blau.zx = 150; blau.y = blau.zy = H / 2; rot.x = rot.zx = W - 150; rot.y = rot.zy = H / 2;
+      for (const m of [blau, rot]) { m.kvx = m.kvy = 0; m.tastatur = false; }
       anstoss(Math.random() < 0.5 ? -1 : 1); Ton.pfiff();
       SpielSDK.spielGestartet();
     }
@@ -176,7 +177,7 @@
       let s = zeiger.get(e.pointerId);
       if (!s) { s = modus === "zwei" && p.x > W / 2 ? rot : blau; if (e.pointerType !== "mouse" || e.type === "pointerdown") zeiger.set(e.pointerId, s); }
       if (modus === "cpu") s = blau;
-      s.zx = p.x; s.zy = p.y; s.zeiger = true;
+      s.zx = p.x; s.zy = p.y; s.zeiger = true; s.tastatur = false; s.kvx = s.kvy = 0;
     }
     c.addEventListener("pointerdown", (e) => { Ton.init(); zeiger.delete(e.pointerId); zeigerSetzen(e); });
     c.addEventListener("pointermove", zeigerSetzen);
@@ -190,12 +191,20 @@
       const tk = links ? { u: "w", d: "s", l: "a", r: "d" } : { u: "arrowup", d: "arrowdown", l: "arrowleft", r: "arrowright" };
       const tastenAktiv = links ? (tasten.w || tasten.a || tasten.s || tasten.d || (modus === "cpu" && (tasten.arrowup || tasten.arrowdown || tasten.arrowleft || tasten.arrowright)))
         : (tasten[tk.u] || tasten[tk.d] || tasten[tk.l] || tasten[tk.r]);
-      if (tastenAktiv) {
-        const sp = 720;
+      if (tastenAktiv) s.tastatur = true;
+      if (s.tastatur) {
+        // Tastatur: sanft beschleunigen und abbremsen statt sofort Vollgas
         let dx = (tasten[tk.r] ? 1 : 0) - (tasten[tk.l] ? 1 : 0), dy = (tasten[tk.d] ? 1 : 0) - (tasten[tk.u] ? 1 : 0);
         if (links && modus === "cpu") { dx += (tasten.arrowright ? 1 : 0) - (tasten.arrowleft ? 1 : 0); dy += (tasten.arrowdown ? 1 : 0) - (tasten.arrowup ? 1 : 0); }
-        const l = Math.hypot(dx, dy) || 1;
-        s.zx = s.x + (dx / l) * sp * dt * 3; s.zy = s.y + (dy / l) * sp * dt * 3;
+        dx = Math.sign(dx); dy = Math.sign(dy);
+        const l = Math.hypot(dx, dy) || 1, MAX = 460, ACC = 2400, BREMS = 3400;
+        const tvx = (dx / l) * MAX, tvy = (dy / l) * MAX;
+        const ddx = tvx - (s.kvx || 0), ddy = tvy - (s.kvy || 0), dd = Math.hypot(ddx, ddy);
+        const schritt = (dx || dy ? ACC : BREMS) * dt;
+        if (dd <= schritt) { s.kvx = tvx; s.kvy = tvy; } else { s.kvx = (s.kvx || 0) + ddx / dd * schritt; s.kvy = (s.kvy || 0) + ddy / dd * schritt; }
+        s.zx = s.x + s.kvx * dt; s.zy = s.y + s.kvy * dt;
+        if (s.zx <= minX || s.zx >= maxX) s.kvx = 0;
+        if (s.zy <= RAND + s.r || s.zy >= H - RAND - s.r) s.kvy = 0;
       }
       const zx = klemm(s.zx, minX, maxX), zy = klemm(s.zy, RAND + s.r, H - RAND - s.r);
       const altX = s.x, altY = s.y;
