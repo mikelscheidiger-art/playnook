@@ -695,6 +695,7 @@
 
     function starten() {
       Ton.init(); Ton.musikStart();
+      steuerung = "tasten"; mausWeg = 0;
       zustand = "spiel"; zuruecksetzen(false);
       zeigen(null);
       SpielSDK.spielGestartet();
@@ -751,14 +752,21 @@
       if (zustand === "pause") { if (k === " " || k === "Enter") pause(false); return; }
       if (e.repeat) return;
       tasten[k.toLowerCase()] = true;
-      if (["arrowup", "arrowdown", "w", "s"].includes(k.toLowerCase())) steuerung = "tasten";
+      if (["arrowup", "arrowdown", "w", "s"].includes(k.toLowerCase())) { steuerung = "tasten"; mausWeg = 0; letzteTaste = performance.now(); }
       if (k === " " || k === "Enter" || k === "x" || k === "X") abwerfen();
     });
     addEventListener("keyup", (e) => { tasten[e.key.toLowerCase()] = false; });
     const spielY = (e) => ((e.clientY * (window.devicePixelRatio || 1)) - oy) / skala;
+    // Die Maus übernimmt die Steuerung erst, wenn sie bewusst bewegt wird
+    // (kleines Zucken oder eine ruhende Maus lässt den Schlitten in Ruhe).
+    let mausWeg = 0, letzteTaste = 0;
     c.addEventListener("pointermove", (e) => {
       if (zustand !== "spiel") return;
-      if (e.pointerType === "mouse" && e.movementX === 0 && e.movementY === 0) return;
+      if (e.pointerType === "mouse" && steuerung !== "zeiger") {
+        if (performance.now() - letzteTaste < 800) return;
+        mausWeg += Math.abs(e.movementY || 0) + Math.abs(e.movementX || 0) * 0.3;
+        if (mausWeg < 40) return;
+      }
       steuerung = "zeiger"; team.ziel = spielY(e) - 10;
     });
     c.addEventListener("pointerdown", (e) => {
