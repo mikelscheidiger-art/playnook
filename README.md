@@ -30,23 +30,28 @@ playnook/
 
 ## Design und Jahreszeiten
 
-Die Seite hat einen Retro-Pixel-Look (Schriften *Press Start 2P* und *Pixelify Sans*, Pixel-Rahmen, Röhrenbildschirm-Linien).
-Die Pixel-Rahmen steuert man im CSS-Abschnitt "Retro-Schicht" über `--p` (Dicke) und `--s` (Schatten).
+Design "Winternacht": dunkel, schlicht und modern, mit einer einzigen Schrift (*Manrope*).
+Oben auf der Startseite liegt ein breites Banner mit Nachthimmel, Mond, Hügeln, Bäumen und einer
+kleinen Hütte mit warm leuchtenden Fenstern. Darüber fallen Schnee, Blüten, Laub oder Glühwürmchen.
 
-Das Design wechselt automatisch mit der Jahreszeit. Farben, Hero-Landschaft, fallende Teilchen,
-Girlande, Logo-Schmuck und Laufband-Text passen sich an:
+Auf Leistung achtet die Seite so:
+- Die Teilchen laufen auf einem einzigen Canvas und nur, solange das Banner sichtbar und der Tab offen ist.
+- Die Landschaft ist ein kleines SVG ohne Bilder. Animationen nutzen nur `transform` und `opacity`.
+- Bilder laden erst beim Scrollen. Wer "Bewegung reduzieren" eingestellt hat, sieht alles ohne Animation.
 
-| Jahreszeit  | Zeitraum                          | Besonderes                                   |
-|-------------|-----------------------------------|----------------------------------------------|
-| Weihnachten | 1.–26. Dezember                   | Schnee, Lichterkette, Weihnachtsmütze        |
-| Winter      | 27. Dezember – Februar            | Schnee, Mondsichel, Wollmütze                |
-| Frühling    | März – Mai                        | Blüten, Wimpel, Blumenwiese                  |
-| Sommer      | Juni – August                     | Seifenblasen, Strand und Meer, Sonnenbrille  |
-| Herbst      | September – 14. Oktober, November | Fallendes Laub, Abendsonne                   |
-| Halloween   | 15.–31. Oktober                   | Kürbisse, Fledermäuse, Hexenhut              |
+Farben und Landschaft wechseln automatisch mit der Jahreszeit:
+
+| Jahreszeit  | Zeitraum                          | Besonderes                                        |
+|-------------|-----------------------------------|---------------------------------------------------|
+| Weihnachten | 1.–26. Dezember                   | Verschneite Landschaft, Schnee, Lichterkette, Mütze im Logo |
+| Winter      | 27. Dezember – Februar            | Verschneite Landschaft in Blau, Schnee            |
+| Frühling    | März – Mai                        | Abendhimmel in Rosa, Blüten                       |
+| Sommer      | Juni – August                     | Sonnenuntergang, Glühwürmchen                     |
+| Herbst      | September – 14. Oktober, November | Abendrot, fallendes Laub                          |
+| Halloween   | 15.–31. Oktober                   | Großer Mond, dunkle Nacht, Laub                   |
 
 - **Fest einstellen:** In `data/einstellungen.js` z.B. `saison: "sommer"` setzen. `saison: ""` ergibt das klassische Design ohne Jahreszeit.
-- **Ausprobieren:** Unten im Footer kann jeder Besucher eine Jahreszeit wählen (wird im Browser gespeichert).
+- **Ausprobieren:** Unten im Footer unter "Design" kann jeder Besucher eine Jahreszeit wählen (wird im Browser gespeichert).
 - Spiele aus der Kategorie *Weihnachten* erscheinen nur in der Weihnachtszeit oben im Banner.
 - Alles zu den Jahreszeiten steht in `js/deko.js`, die Farben in `css/stil.css` (Abschnitt "Jahreszeiten").
 
