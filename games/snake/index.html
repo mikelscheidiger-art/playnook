@@ -6,11 +6,12 @@
   <title>Snake</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../sdk/retro.css">
   <style>
     :root { --rot: #e63946; --gold: #f4c152; --gruen: #2bb673; }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: #0b2e23; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #fff; }
+    html, body { margin: 0; height: 100%; background: #0b2e23; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Pixelify Sans", system-ui, sans-serif; color: #fff; }
     canvas { display: block; width: 100%; height: 100%; }
     button { font: inherit; color: inherit; cursor: pointer; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -21,7 +22,7 @@
     @keyframes einblenden { from { opacity: 0; } }
     .panel { width: min(560px, 100%); padding: clamp(16px, 3vw, 28px); border-radius: 26px; background: rgba(13, 52, 40, .86); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 30px 60px rgba(0, 0, 0, .45); backdrop-filter: blur(10px); text-align: center; animation: hochfedern .5s cubic-bezier(.34, 1.56, .64, 1) both; }
     @keyframes hochfedern { from { opacity: 0; transform: translateY(24px) scale(.94); } }
-    h1, .gross { font-family: "Outfit", sans-serif; letter-spacing: -.02em; margin: 0; line-height: 1; }
+    h1, .gross { font-family: "Pixelify Sans", sans-serif; letter-spacing: -.02em; margin: 0; line-height: 1; }
     h1 { font-size: clamp(34px, 6vw, 52px); font-weight: 800; background: linear-gradient(180deg, #fff, #9ff0c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .unter { margin: 6px 0 16px; color: #a9d8c0; font-size: 14px; }
     .modi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -30,7 +31,7 @@
     .modus.an { border-color: var(--gold); background: rgba(244, 193, 82, .12); }
     .modus svg { grid-row: span 2; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .1); }
     .modus.an svg { background: var(--gold); color: #3a2600; }
-    .modus b { font-family: "Outfit", sans-serif; font-size: 17px; }
+    .modus b { font-family: "Pixelify Sans", sans-serif; font-size: 17px; }
     .modus small { color: #a9d8c0; font-size: 12.5px; line-height: 1.3; }
     .modus .best { position: absolute; top: 8px; right: 10px; font-size: 11.5px; font-weight: 800; color: var(--gold); }
     .stufen { display: inline-flex; gap: 4px; margin: 16px 0; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .25); }
@@ -45,11 +46,11 @@
     .tipp { margin: 14px 0 0; color: #86b9a1; font-size: 12.5px; }
     .knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
     .gross { font-size: clamp(56px, 12vw, 92px); font-weight: 800; margin: 8px 0 2px; color: #fff; text-shadow: 0 6px 24px rgba(43, 182, 115, .5); }
-    .titel-ende { font: 800 26px "Outfit", sans-serif; }
+    .titel-ende { font: 800 26px 'Pixelify Sans', sans-serif; }
     .rekord-neu { display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 999px; background: var(--gold); color: #3a2600; font-weight: 800; font-size: 14px; animation: wackeln .8s ease-in-out infinite alternate; }
     @keyframes wackeln { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.06); } }
     .statistik { display: flex; justify-content: center; gap: 24px; margin-top: 12px; color: #a9d8c0; font-size: 14px; }
-    .statistik b { display: block; color: #fff; font: 800 22px "Outfit", sans-serif; }
+    .statistik b { display: block; color: #fff; font: 800 22px 'Pixelify Sans', sans-serif; }
     @media (max-width: 460px) {
       .modi { grid-template-columns: minmax(0, 1fr); gap: 6px; }
       .modus { padding: 8px 10px; }
@@ -60,6 +61,12 @@
       .stufen { margin: 12px 0; }
     }
     @media (max-height: 480px) and (min-width: 461px) { .modus small { display: none; } .modus svg { grid-row: auto; } .unter { display: none; } .stufen { margin: 10px 0; } }
+  
+    /* ---------- Retro-Look ---------- */
+    h1 { font-family: "Press Start 2P", monospace !important; font-weight: 400 !important; font-size: clamp(22px, 5.4vw, 40px) !important; line-height: 1.3 !important; letter-spacing: 0 !important; }
+    .gross { font-family: "Press Start 2P", monospace !important; font-weight: 400 !important; font-size: clamp(30px, 7vw, 52px) !important; letter-spacing: 0 !important; }
+    button { border-radius: 0 !important; }
+    .karte, .box, .panel, .modus, .opt { border-radius: 0 !important; }
   </style>
 </head>
 <body>
@@ -152,7 +159,7 @@
     const x = c.getContext("2d");
     let cw, ch, z, ox, oy;
     function groesse() {
-      const d = window.devicePixelRatio || 1;
+      const d = 0.5 /* Retro: grobe Pixel */;
       cw = innerWidth; ch = innerHeight;
       c.width = cw * d; c.height = ch * d;
       x.setTransform(d, 0, 0, d, 0, 0);
@@ -555,10 +562,10 @@
       // Punkte mit kleinem "Hüpfer"
       const s = 1 + punktePop * 0.35;
       x.save(); x.translate(links + 4, mitte); x.scale(s, s);
-      x.font = "800 26px Outfit, system-ui, sans-serif"; x.textAlign = "left"; x.fillStyle = "#fff";
+      x.font = "800 26px 'Pixelify Sans', system-ui, sans-serif"; x.textAlign = "left"; x.fillStyle = "#fff";
       const breite = x.measureText(String(punkte)).width;
       x.fillText(punkte, 0, 0); x.restore();
-      x.font = "700 13px 'Plus Jakarta Sans', system-ui, sans-serif"; x.fillStyle = "#9ff0c0"; x.textAlign = "left";
+      x.font = "700 16px 'Pixelify Sans', system-ui, sans-serif"; x.fillStyle = "#9ff0c0"; x.textAlign = "left";
       x.fillText("Punkte", links + 4 + breite + 8, mitte + 1);
       // Mitte: Zeit oder Modus
       x.textAlign = "center";
@@ -567,12 +574,12 @@
         rr(bx, mitte - 6, w, 12, 6); x.fillStyle = "rgba(255,255,255,.15)"; x.fill();
         const anteil = Math.max(0, Math.min(1, zeitRest / M().zeit));
         rr(bx, mitte - 6, Math.max(12, w * anteil), 12, 6); x.fillStyle = zeitRest < 10 && Math.floor(t * 4) % 2 ? "#ff5a66" : "#f4c152"; x.fill();
-        x.font = "800 14px Outfit, sans-serif"; x.fillStyle = "#fff"; x.fillText(`${Math.ceil(zeitRest)} s`, (links + rechts) / 2, mitte - 18 < 8 ? mitte + 18 : mitte - 17);
+        x.font = "800 16px 'Pixelify Sans', sans-serif"; x.fillStyle = "#fff"; x.fillText(`${Math.ceil(zeitRest)} s`, (links + rechts) / 2, mitte - 18 < 8 ? mitte + 18 : mitte - 17);
       } else if (z * N > 380) {
-        x.font = "700 13px 'Plus Jakarta Sans', sans-serif"; x.fillStyle = "rgba(255,255,255,.55)";
+        x.font = "700 16px 'Pixelify Sans', sans-serif"; x.fillStyle = "rgba(255,255,255,.55)";
         x.fillText(`${M().name} · ${stufe[0].toUpperCase() + stufe.slice(1)}`, (links + rechts) / 2, mitte);
       }
-      x.textAlign = "right"; x.font = "700 14px 'Plus Jakarta Sans', sans-serif"; x.fillStyle = "#f4c152";
+      x.textAlign = "right"; x.font = "700 16px 'Pixelify Sans', sans-serif"; x.fillStyle = "#f4c152";
       x.fillText(`Rekord ${speicher.best[bestKey()] || 0}`, rechts - 4, mitte);
     }
 
@@ -623,7 +630,7 @@
       x.textAlign = "center"; x.textBaseline = "middle";
       for (const tx2 of texte) {
         x.globalAlpha = Math.min(1, tx2.leben * 2);
-        x.font = `800 ${Math.max(16, z * 0.8)}px Outfit, sans-serif`;
+        x.font = `800 ${Math.max(16, z * 0.8)}px 'Pixelify Sans', sans-serif`;
         x.lineWidth = 4; x.strokeStyle = "rgba(0,0,0,.35)"; x.strokeText(tx2.text, tx2.x, tx2.y);
         x.fillStyle = tx2.farbe; x.fillText(tx2.text, tx2.x, tx2.y);
       }
@@ -638,7 +645,7 @@
         const s = 1 + (1 - teil) * 0.0 + teil * 0.6;
         x.save(); x.translate(cw / 2, oy + z * N / 2); x.scale(s, s);
         x.globalAlpha = Math.min(1, teil * 2 + 0.2);
-        x.font = `800 ${Math.max(60, z * 4)}px Outfit, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = `800 ${Math.max(60, z * 4)}px 'Pixelify Sans', sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
         x.lineWidth = 10; x.strokeStyle = "rgba(8,36,27,.6)"; x.strokeText(zahl, 0, 0);
         x.fillStyle = "#fff"; x.fillText(zahl, 0, 0);
         x.restore();

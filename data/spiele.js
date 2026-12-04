@@ -20,6 +20,17 @@ window.KATEGORIEN = [
 
 window.SPIELE = [
   {
+    id: "holperpiste",
+    titel: "Holperpiste",
+    beschreibung: "Das große Fahrspiel im Retro-Look: Steuer dein kleines Auto über Hügel, Schanzen, Lücken, Wippen, Aufzüge und rollende Felsen, ohne dich zu überschlagen. 30 Strecken in 3 Welten (Grüne Hügel, Wüstencanyon, Frostgipfel), die immer kniffliger werden. Sammle Sterne und schalte in der Garage neue Autos frei!",
+    steuerung: "→ / D = Gas, ← / A = Bremse und Rückwärts (in der Luft: Auto drehen). R = Neustart, P = Pause, M = Ton. Handy: Pedale unten links und rechts.",
+    kategorien: ["action", "geschick", "arcade"],
+    thumbnail: "thumbs/holperpiste.png",
+    url: "games/holperpiste/index.html",
+    farbe: "#ff7a45",
+    neu: true
+  },
+  {
     id: "schlittenflug",
     titel: "Schlittenflug",
     beschreibung: "Heiligabend im Pixel-Look: Flieg den Schlitten über das verschneite Dorf und wirf die Geschenke genau in die Kamine. Häuser mit Stern warten auf dich! Weich Krähen, Schneebällen, Uhrtürmen und Blitzen aus. Mit 8-Bit-Weihnachtsmusik.",

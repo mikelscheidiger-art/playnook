@@ -18,9 +18,11 @@ playnook/
 ├── data/spiele.js        Der Spielekatalog: hier stehen alle Spiele
 ├── data/versionen.js     Versionen und Änderungen (Seite "Neuigkeiten")
 ├── sdk/spiel-sdk.js      Verbindung zwischen Spiel und Plattform
+├── sdk/retro.css         Gemeinsamer Retro-Look (Röhrenbildschirm-Linien, Pixel-Grafik)
 ├── thumbs/               Vorschaubilder der Spiele (quadratisch)
 └── games/
     ├── _vorlage/         Vorlage für neue Spiele
+    ├── holperpiste/      Physik-Fahrspiel mit 30 Strecken, 3 Welten und Garage
     ├── snake/            Snake mit vier Modi
     ├── schlittenflug/    Weihnachtsspiel im Retro-Pixel-Look (mit 8-Bit-Musik)
     ├── neon-brecher/     Block-Zertrümmerer mit Extras und Leveln
@@ -136,6 +138,19 @@ SpielSDK.spielVorbei(punkte);  // Runde vorbei -> Rekord wird gespeichert
 SpielSDK.punkteAktuell(punkte) // optional, während dem Spiel
 ```
 
+### Retro-Look
+
+Alle Spiele sehen gleich retro aus. Dafür im `<head>` einbinden:
+
+```html
+<link rel="stylesheet" href="../../sdk/retro.css">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+```
+
+`retro.css` legt feine Röhrenbildschirm-Linien über das Spiel und zeichnet Canvas-Grafik mit harten Pixeln.
+Für Überschriften `"Press Start 2P"`, für Text `"Pixelify Sans"` verwenden. Für grobe Pixel den Canvas
+in kleinerer Auflösung zeichnen (z.B. halbe Grösse) und per CSS strecken.
+
 ## Grössere Spiele mit Phaser oder Godot
 
 - **Phaser:** In `index.html` Phaser per `<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>` laden,
@@ -169,7 +184,7 @@ git push -u origin main
 
 - [x] **Phase 1:** Plattform mit Startseite, Kategorien, Suche, Spielseite, Favoriten, Rekorden
 - [x] **Phase 2:** SDK für Spiele
-- [x] Eigene grössere Spiele hinzufügen (Schlittenflug, Neon-Brecher, Puck-Duell, Juwelenfieber)
+- [x] Eigene grössere Spiele hinzufügen (Schlittenflug, Neon-Brecher, Puck-Duell, Juwelenfieber, Holperpiste)
 - [x] **Phase 3a:** Accounts mit Supabase, Favoriten und Rekorde auf allen Geräten
 - [ ] **Phase 3b:** Highscore-Ranglisten
 - [ ] **Phase 4:** GitHub Actions, eigene Domain, Docker für das Backend

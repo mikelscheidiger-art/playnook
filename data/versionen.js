@@ -23,6 +23,16 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.9.0",
+    datum: "2026-12-04",
+    titel: "Neues Spiel: Holperpiste + Retro-Look",
+    aenderungen: [
+      { art: "neu", text: "Neues großes Spiel: Holperpiste. Ein Physik-Fahrspiel mit 30 Strecken in 3 Welten, die immer schwieriger werden: Schanzen, Lücken, Wippen, Aufzüge, Fähren, Eis, Boost-Streifen und rollende Felsen." },
+      { art: "neu", text: "Holperpiste: bis zu 3 Sterne pro Strecke (Ziel, Bestzeit, alle Münzen) und eine Garage mit 4 Autos, die du mit Sternen freischaltest." },
+      { art: "besser", text: "Alle Spiele haben jetzt einen Retro-Look: Pixel-Schriften, grobe Pixel-Grafik, eckige Knöpfe und feine Röhrenbildschirm-Linien." }
+    ]
+  },
+  {
     version: "1.8.0",
     datum: "2026-12-04",
     titel: "Neues Design: Winternacht",

@@ -6,10 +6,11 @@
   <title>Juwelenfieber</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../sdk/retro.css">
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: #1a0b2e; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Fredoka", system-ui, sans-serif; color: #fff; }
+    html, body { margin: 0; height: 100%; background: #1a0b2e; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Pixelify Sans", system-ui, sans-serif; color: #fff; }
     canvas { display: block; width: 100%; height: 100%; }
     button { font: inherit; color: inherit; cursor: pointer; }
     .ui { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(20, 6, 40, .7); backdrop-filter: blur(5px); overflow: auto; }
@@ -34,6 +35,12 @@
     .stats { display: flex; justify-content: center; gap: 26px; margin-top: 14px; color: #c6aef0; font-size: 14px; }
     .stats b { display: block; color: #fff; font-size: 24px; }
     @media (max-height: 460px) { .unter, .steine, .tipp { display: none; } }
+  
+    /* ---------- Retro-Look ---------- */
+    h1 { font-family: "Press Start 2P", monospace !important; font-weight: 400 !important; font-size: clamp(22px, 5.4vw, 40px) !important; line-height: 1.3 !important; letter-spacing: 0 !important; }
+    .gross { font-family: "Press Start 2P", monospace !important; font-weight: 400 !important; font-size: clamp(30px, 7vw, 52px) !important; letter-spacing: 0 !important; }
+    button { border-radius: 0 !important; }
+    .karte, .box, .panel, .modus, .opt { border-radius: 0 !important; }
   </style>
 </head>
 <body>
@@ -133,7 +140,7 @@
     }
 
     function groesse() {
-      dpr = window.devicePixelRatio || 1; vw = innerWidth; vh = innerHeight;
+      dpr = 0.5 /* Retro: grobe Pixel */; vw = innerWidth; vh = innerHeight;
       c.width = vw * dpr; c.height = vh * dpr;
       querformat = vw > vh * 1.15;
       if (querformat) {
@@ -505,7 +512,7 @@
       for (const t of texte) {
         const k = t.lob ? 1 + Math.max(0, t.l - 1) * 2 : 1;
         x.globalAlpha = Math.min(1, t.l * 2);
-        x.font = `700 ${zelle * 0.45 * t.gr * k}px Fredoka, sans-serif`;
+        x.font = `700 ${zelle * 0.45 * t.gr * k}px 'Pixelify Sans', sans-serif`;
         x.lineWidth = zelle * 0.1; x.strokeStyle = "#3a1060"; x.strokeText(t.s, t.x * zelle, t.y * zelle);
         x.fillStyle = t.lob ? "#ffd65a" : "#fff"; x.fillText(t.s, t.x * zelle, t.y * zelle);
       }
@@ -522,22 +529,22 @@
         const hx = bx - 230, w = 196, mitte = by + B / 2;
         x.fillStyle = "rgba(255,255,255,.07)"; x.beginPath(); x.roundRect(hx, mitte - 150, w, 300, 24); x.fill();
         x.textAlign = "center"; x.textBaseline = "middle";
-        x.fillStyle = "#c6aef0"; x.font = "600 15px Fredoka"; x.fillText("PUNKTE", hx + w / 2, mitte - 120);
-        x.fillStyle = "#ffd65a"; x.font = "700 40px Fredoka"; x.fillText(punkte.toLocaleString("de-CH"), hx + w / 2, mitte - 86);
+        x.fillStyle = "#c6aef0"; x.font = "600 16px 'Pixelify Sans'"; x.fillText("PUNKTE", hx + w / 2, mitte - 120);
+        x.fillStyle = "#ffd65a"; x.font = "700 40px 'Pixelify Sans'"; x.fillText(punkte.toLocaleString("de-CH"), hx + w / 2, mitte - 86);
         // Zeitring
         const rx = hx + w / 2, ry = mitte + 30, rr = 56;
         x.lineWidth = 12; x.strokeStyle = "rgba(255,255,255,.1)"; x.beginPath(); x.arc(rx, ry, rr, 0, 7); x.stroke();
         x.strokeStyle = knapp ? (Math.floor(zeitAnim * 4) % 2 ? "#ff4f6a" : "#ff9aa8") : "#5ee6a8"; x.lineCap = "round";
         x.beginPath(); x.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * anteil); x.stroke(); x.lineCap = "butt";
-        x.fillStyle = "#fff"; x.font = "700 34px Fredoka"; x.fillText(Math.ceil(zeitRest), rx, ry);
-        x.fillStyle = "#c6aef0"; x.font = "600 13px Fredoka"; x.fillText(`Rekord ${rekord.toLocaleString("de-CH")}`, hx + w / 2, mitte + 128);
+        x.fillStyle = "#fff"; x.font = "700 34px 'Pixelify Sans'"; x.fillText(Math.ceil(zeitRest), rx, ry);
+        x.fillStyle = "#c6aef0"; x.font = "600 16px 'Pixelify Sans'"; x.fillText(`Rekord ${rekord.toLocaleString("de-CH")}`, hx + w / 2, mitte + 128);
       } else {
         const top = by - 96;
         x.textBaseline = "middle";
-        x.textAlign = "left"; x.fillStyle = "#c6aef0"; x.font = "600 13px Fredoka"; x.fillText("PUNKTE", bx, top + 16);
-        x.fillStyle = "#ffd65a"; x.font = "700 32px Fredoka"; x.fillText(punkte.toLocaleString("de-CH"), bx, top + 44);
-        x.textAlign = "right"; x.fillStyle = "#c6aef0"; x.font = "600 13px Fredoka"; x.fillText("ZEIT", bx + B, top + 16);
-        x.fillStyle = knapp ? "#ff6f85" : "#fff"; x.font = "700 32px Fredoka"; x.fillText(Math.ceil(zeitRest), bx + B, top + 44);
+        x.textAlign = "left"; x.fillStyle = "#c6aef0"; x.font = "600 16px 'Pixelify Sans'"; x.fillText("PUNKTE", bx, top + 16);
+        x.fillStyle = "#ffd65a"; x.font = "700 32px 'Pixelify Sans'"; x.fillText(punkte.toLocaleString("de-CH"), bx, top + 44);
+        x.textAlign = "right"; x.fillStyle = "#c6aef0"; x.font = "600 16px 'Pixelify Sans'"; x.fillText("ZEIT", bx + B, top + 16);
+        x.fillStyle = knapp ? "#ff6f85" : "#fff"; x.font = "700 32px 'Pixelify Sans'"; x.fillText(Math.ceil(zeitRest), bx + B, top + 44);
         x.fillStyle = "rgba(255,255,255,.1)"; x.beginPath(); x.roundRect(bx, top + 66, B, 10, 5); x.fill();
         x.fillStyle = knapp ? "#ff4f6a" : "#5ee6a8"; x.beginPath(); x.roundRect(bx, top + 66, Math.max(10, B * anteil), 10, 5); x.fill();
       }
