@@ -23,6 +23,16 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.7.0",
+    datum: "2026-12-04",
+    titel: "Dunkles Design und Weihnachtsdeko",
+    aenderungen: [
+      { art: "neu", text: "Playnook ist jetzt immer dunkel. Frühling, Sommer und Herbst zeigen Abendhimmel statt Taghimmel." },
+      { art: "neu", text: "Pixel-Weihnachtsbaum mit blinkenden Lichtern und Geschenken neben dem Spiel der Woche." },
+      { art: "neu", text: "Schnee auf den Boxen und Kacheln, Baum in der Seitenleiste, Bäume, Geschenke, Schneemann und Zuckerstange im Footer." }
+    ]
+  },
+  {
     version: "1.6.0",
     datum: "2026-12-04",
     titel: "Retro-Pixel-Look",

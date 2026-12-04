@@ -6,7 +6,7 @@
    LAYOUT  Kopf, Laufband, Hero, Kartenraster, Kategorien, Footer mit Riesen-Schriftzug */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: dark; /* Playnook ist immer dunkel */
   --tinte: #16121f;
   --papier: light-dark(#fff8ec, #120e1b);
   --bg: var(--papier);
@@ -33,15 +33,13 @@
   --titel: "Pixelify Sans", system-ui, sans-serif;
   --arcade: "Press Start 2P", "Pixelify Sans", monospace;
 }
-:root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: dark; }
 
 /* ---------- Jahreszeiten ---------- */
 [data-saison=weihnachten] { --rot: #e63946; --rot-dunkel: #a51d2a; --gold: #f4c152; --tanne: #1f9e74; --papier: light-dark(#fff6ea, #130e1b); --himmel-oben: #0b1438; --himmel-unten: #2f4c99; }
 [data-saison=winter] { --rot: #2f6fed; --rot-dunkel: #1d47a8; --gold: #8fd3ff; --tanne: #7c5cff; --papier: light-dark(#f1f5ff, #0c1122); --himmel-oben: #0a1230; --himmel-unten: #4462b8; }
-[data-saison=fruehling] { --rot: #ff4f8b; --rot-dunkel: #c42363; --gold: #ffd23d; --tanne: #2fb45a; --papier: light-dark(#fff3f6, #170e16); --himmel-oben: #7fd0ff; --himmel-unten: #e3f6ff; --hero-text: var(--tinte); }
-[data-saison=sommer] { --rot: #ff5a36; --rot-dunkel: #c2361a; --gold: #ffc93c; --tanne: #00a6b4; --papier: light-dark(#fff6e0, #16110a); --himmel-oben: #33bdfa; --himmel-unten: #c4f1ff; --hero-text: var(--tinte); }
-[data-saison=herbst] { --rot: #e8590c; --rot-dunkel: #a83d06; --gold: #f2a81d; --tanne: #8c2f39; --papier: light-dark(#fbf0e2, #170f0b); --himmel-oben: #ff8c5a; --himmel-unten: #ffdca6; --hero-text: var(--tinte); }
+[data-saison=fruehling] { --rot: #ff4f8b; --rot-dunkel: #c42363; --gold: #ffd23d; --tanne: #2fb45a; --papier: light-dark(#fff3f6, #170e16); --himmel-oben: #1d1540; --himmel-unten: #c2588f; }
+[data-saison=sommer] { --rot: #ff5a36; --rot-dunkel: #c2361a; --gold: #ffc93c; --tanne: #00a6b4; --papier: light-dark(#fff6e0, #16110a); --himmel-oben: #160f3a; --himmel-unten: #ff7a59; }
+[data-saison=herbst] { --rot: #e8590c; --rot-dunkel: #a83d06; --gold: #f2a81d; --tanne: #8c2f39; --papier: light-dark(#fbf0e2, #170f0b); --himmel-oben: #1f0f24; --himmel-unten: #c4552f; }
 [data-saison=halloween] { --rot: #ff7518; --rot-dunkel: #b84a00; --gold: #a3e635; --tanne: #7c3aed; --papier: light-dark(#f6f0ff, #100b1a); --himmel-oben: #120a24; --himmel-unten: #4a2f6e; }
 [data-saison=standard] { --himmel-oben: #060c22; --himmel-unten: #27407f; }
 
@@ -234,7 +232,6 @@ main { min-width: 0; padding: 34px 0 72px; }
 .hero h1 { font-size: clamp(40px, 8cqi, 96px); font-weight: 800; margin: 20px 0 14px; letter-spacing: -.04em; line-height: .95; text-wrap: balance; text-shadow: 4px 4px 0 var(--rot); }
 .saison-nacht .hero h1 { text-shadow: 4px 4px 0 var(--tinte), 7px 7px 0 var(--rot); }
 .hero p { margin: 0 0 28px; font-size: 18px; font-weight: 600; max-width: 44ch; opacity: .92; }
-.hero:not(:where(.saison-nacht *)) p { background: rgba(255, 255, 255, .6); padding: 8px 12px; border-radius: 10px; width: fit-content; }
 .hero-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
 .hero-rekord { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; background: var(--flaeche); color: var(--ink); font-weight: 700; }
 .hero-rekord svg { width: 20px; height: 20px; color: var(--rot); }
@@ -599,7 +596,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-event
   background: repeating-linear-gradient(to bottom, transparent 0 3px, rgba(0, 0, 0, .12) 3px 4px), radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .28)); }
 .hero > * { position: relative; z-index: 1; }
 .hero > .szene { position: absolute; z-index: -1; }
-.hero:not(:where(.saison-nacht *)) p { background: rgba(255, 255, 255, .7); }
 
 /* Platzhalter: Spielmodul-Look */
 .platzhalter { border: 4px dashed var(--ink); font: 400 9px/1.6 var(--arcade); text-transform: uppercase; }
@@ -611,3 +607,49 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-event
 .saison-knopf { font-weight: 600; }
 .dialog-innen > .knopf, .knopf { font-weight: 600; }
 .toast { font: 400 11px/1.6 var(--arcade); padding: 14px 20px; }
+
+/* =====================================================================
+   WEIHNACHTS-DEKO (Pixel-Figuren aus js/deko.js)
+   ===================================================================== */
+.pixel-figur { display: block; flex: none; image-rendering: pixelated; }
+.licht { animation: lichtblink 1.2s steps(2) infinite; }
+.licht.lb { animation-delay: .4s; }
+.licht.lc { animation-delay: .8s; }
+@keyframes lichtblink { 50% { fill: #3a2f52; } }
+.baum rect:nth-child(-n+6) { animation: sternglanz 2s steps(2) infinite; }
+@keyframes sternglanz { 50% { fill: #fff8c4; } }
+
+/* Box mit Baum in der Seitenspalte */
+.weihnachts-box { position: relative; --p: 4px; --s: 6px; --rf: #000; --sf: var(--schlag); border: 0;
+  box-shadow: 0 -4px 0 0 var(--rf), 0 4px 0 0 var(--rf), -4px 0 0 0 var(--rf), 4px 0 0 0 var(--rf), 10px 6px 0 0 var(--sf), 6px 10px 0 0 var(--sf);
+  padding: 18px 14px 14px; overflow: hidden; text-align: center;
+  background: linear-gradient(180deg, #0b1438 0%, #2f4c99 78%, #dce6ff 78%, #ffffff 100%); }
+.weihnachts-box::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .8) 1px, transparent 1.5px) 0 0 / 23px 31px, radial-gradient(circle, rgba(255, 255, 255, .5) 1px, transparent 1.5px) 11px 15px / 29px 23px; }
+.weihnachts-szene { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.weihnachts-szene .baum { margin: 0 -6px; filter: drop-shadow(0 0 12px rgba(255, 210, 61, .35)); }
+.weihnachts-box p { position: relative; margin: 10px 0 0; color: var(--tinte); font: 400 10px/1.6 var(--arcade); }
+
+/* Figur in der Jahreszeit-Karte der Seitenleiste */
+.seiten-saison .saison-zeichen:has(svg) { top: auto; bottom: -4px; right: 6px; opacity: 1; transform: none; font-size: 0; }
+
+/* Figuren im Footer, die auf dem Riesen-Schriftzug stehen */
+.fuss-deko { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; max-width: var(--breite); margin: 20px auto -6px; padding: 0 calc(var(--rand-x) + 20px); position: relative; z-index: 1; }
+.fuss-deko:empty { display: none; }
+@media (max-width: 700px) { .fuss-deko { justify-content: center; gap: 6px; } .fuss-deko .pixel-figur { width: auto; height: 60px; } }
+
+/* Schneehauben auf Boxen und Kacheln (Weihnachten und Winter) */
+:is([data-saison=weihnachten], [data-saison=winter]) :is(.spalte-box, .stand, .leiste, .info > div, .hero, .kat-kachel, .leer-box) { position: relative; }
+:is([data-saison=weihnachten], [data-saison=winter]) :is(.spalte-box, .stand, .leiste, .info > div, .kat-kachel, .leer-box, .seiten-saison)::before {
+  content: ""; position: absolute; z-index: 4; left: -4px; right: -4px; top: -8px; height: 16px; pointer-events: none;
+  background:
+    linear-gradient(#fff 0 0) 0 4px / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 24px) 4px 0 / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 8px, #fff 8px 12px, transparent 12px 36px) 0 10px / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 9px, #fff 9px 11px, transparent 11px 36px) 0 14px / 100% 2px no-repeat;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .35));
+}
+.kat-kachel::before { top: 0 !important; left: 0 !important; right: 0 !important; }
+.weihnachts-box::after { content: none; }
+.oben > .hero-huelle { align-self: start; }
+.seiten-saison:has(.pixel-figur) { padding-right: 86px; min-height: 120px; }

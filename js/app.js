@@ -106,7 +106,7 @@
       return `<button type="button" class="seiten-kat" data-kat="${esc(k.id)}" style="--farbe:${katFarbe(i)}"><span class="seiten-kat-icon">${katIcon(k.id)}</span>${esc(k.name)}<small>${n}</small></button>`;
     }).join("");
     const t = D.thema;
-    $("#seitenSaison").innerHTML = `<span class="saison-zeichen">${t.zeichen}</span>
+    $("#seitenSaison").innerHTML = `<span class="saison-zeichen">${D.saisonFigur() || t.zeichen}</span>
       <b>${esc(t.name)}</b><small>${esc(D.feiertagsText())}</small>
       <a href="#saisonWahl" class="saison-aendern">Jahreszeit ändern</a>`;
   }
@@ -175,6 +175,7 @@
           <div class="mini-liste">${(zuletzt.length ? zuletzt : spiele.filter((s) => s !== held).sort((a, b) => (b.neu ? 1 : 0) - (a.neu ? 1 : 0))).slice(0, 4)
             .map((s) => mini(s, S.rekord(s.id) ? `Rekord: ${S.rekord(s.id)}` : "")).join("")}</div>
         </div>
+        ${D.weihnachtsBox()}
         ${spielstand()}
       </aside></div>`;
     }

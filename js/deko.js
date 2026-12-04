@@ -38,21 +38,21 @@ window.Deko = (function () {
       szene: { sterne: 60, nordlicht: true, schnuppe: true, mond: "#eef4ff", sichel: true, huegel: ["#9fb2ec", "#e3ebff", "#ffffff"], baum: "tanne", schneeBaum: true, haus: "#ffffff", hausWand: "#4a5b8c" }
     },
     fruehling: {
-      name: "Frühling", zeichen: "✿", nacht: false,
+      name: "Frühling", zeichen: "✿", nacht: true,
       teilchen: "blueten", girlande: { art: "wimpel", farben: ["#ff4f8b", "#ffd23d", "#2fb45a", "#5aa9ff", "#b77bff"] },
       kat: ["#ff4f8b", "#2fb45a", "#7b6cff", "#ffb31a", "#2f9bff", "#ff7a59", "#14b8a6"],
       konfetti: ["#ff4f8b", "#ffd23d", "#2fb45a", "#ffffff", "#b77bff"],
       szene: { sonne: "#ffe066", wolken: true, voegel: true, huegel: ["#a8e6b0", "#6fd384", "#49bd63"], baum: "bluete", blumen: true, haus: "#ff6f91", hausWand: "#fff1e0" }
     },
     sommer: {
-      name: "Sommer", zeichen: "☀", nacht: false,
+      name: "Sommer", zeichen: "☀", nacht: true,
       teilchen: "blasen", girlande: { art: "wimpel", farben: ["#ff5a36", "#ffc93c", "#00b4b8", "#ffffff", "#2f6fed"] },
       kat: ["#ff5a36", "#00a6b4", "#ffb000", "#2f6fed", "#ff4f8b", "#10b981", "#8b5cf6"],
       konfetti: ["#ff5a36", "#ffc93c", "#00b4b8", "#ffffff"],
       szene: { sonne: "#fff1a8", sonneGross: true, wolken: true, meer: true, voegel: true, huegel: ["#ffe2a1", "#ffd27a", "#ffe9b8"], baum: "palme" }
     },
     herbst: {
-      name: "Herbst", zeichen: "❦", nacht: false, abend: true,
+      name: "Herbst", zeichen: "❦", nacht: true, abend: true,
       teilchen: "blaetter", blattFarben: ["#e8590c", "#f2a81d", "#c0392b", "#d97706", "#a16207"],
       girlande: { art: "wimpel", farben: ["#e8590c", "#f2a81d", "#8c2f39", "#a16207"] },
       kat: ["#e8590c", "#8c2f39", "#d4a017", "#4d7c0f", "#b45309", "#9d174d", "#0f766e"],
@@ -437,7 +437,7 @@ window.Deko = (function () {
       const dt = Math.min(0.05, (jetzt - vorher) / 1000); vorher = jetzt;
       x.clearRect(0, 0, W, H);
       if (art && document.body.classList.contains("startseite")) {
-        const hell = !matchMedia("(prefers-color-scheme: dark)").matches;
+        const hell = false; // Seite ist immer dunkel
         for (const f of liste) {
           const ax = f.x - mx, ay = f.y - my, abst = Math.hypot(ax, ay);
           if (abst < 90) f.dx += (ax / (abst + 1)) * 260 * dt;
@@ -506,7 +506,110 @@ window.Deko = (function () {
     })(vorher);
   }
 
-  /* ---------- Laufband unter dem Kopf ---------- */
+  /* ---------- Pixel-Figuren (Weihnachtsbaum, Geschenke, Schneemann) ----------
+     Jede Figur ist ein Raster aus Zeichen; jedes Zeichen ist eine Farbe.
+     "." = leer. Kleinbuchstaben a/b/c sind blinkende Lichter. */
+  const FARBEN = {
+    G: "#1f9e5a", g: "#16713f", D: "#0f4f2c", S: "#ffd23d", s: "#fff3a0", T: "#6d4424", W: "#ffffff", w: "#cfdcff",
+    R: "#e63946", r: "#a51d2a", Y: "#f4c152", B: "#3b82f6", P: "#b77bff", K: "#16121f", O: "#ff8c3a", N: "#2fb45a",
+    a: "#ff4f6d", b: "#ffd23d", c: "#4cc9f0"
+  };
+  function pixelSvg(zeilen, groesse, klasse = "") {
+    const h = zeilen.length, w = Math.max(...zeilen.map((z) => z.length));
+    let rects = "";
+    zeilen.forEach((z, y) => {
+      let x = 0;
+      while (x < z.length) {
+        const ch = z[x];
+        if (ch === "." || ch === " ") { x++; continue; }
+        if ("abc".includes(ch)) {
+          rects += `<rect class="licht l${ch}" x="${x}" y="${y}" width="1" height="1" fill="${FARBEN[ch]}"/>`;
+          x++; continue;
+        }
+        let n = 1;
+        while (z[x + n] === ch) n++;  // gleiche Farben zu einem Streifen zusammenfassen
+        rects += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${FARBEN[ch] || ch}"/>`;
+        x += n;
+      }
+    });
+    return `<svg class="pixel-figur ${klasse}" viewBox="0 0 ${w} ${h}" width="${w * groesse}" height="${h * groesse}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  }
+  function baumRaster() {
+    const W = 25, mitte = 12, zeilen = [];
+    const leer = () => Array(W).fill(".");
+    // Stern
+    for (const z of ["....s....", "...SSS...", "sSSSSSSSs", "..SSSSS..", ".SS...SS."]) { const r = leer(); [...z].forEach((c, i) => (r[mitte - 4 + i] = c)); zeilen.push(r); }
+    // Drei Stufen aus Ästen
+    const stufen = [[1, 11, 6], [5, 17, 7], [7, 23, 8], [9, 25, 8]];
+    let licht = 0;
+    for (const [von, bis, hoehe] of stufen) {
+      for (let i = 0; i < hoehe; i++) {
+        const breite = Math.round(von + ((bis - von) * i) / (hoehe - 1)) | 1;
+        const r = leer(), l = mitte - (breite >> 1);
+        for (let x = l; x < l + breite; x++) {
+          let c = x > mitte ? "g" : "G";
+          if (i === 0 || x === l || x === l + breite - 1) c = x > mitte ? "D" : "g";
+          if (i === hoehe - 1 && (x - l) % 3 === 1) c = "W"; // Schnee auf den Ästen
+          // Lichterkette als schräge Linie
+          if (i > 0 && i < hoehe - 1 && x > l && x < l + breite - 1 && (x + i * 2) % 6 === 0) c = "abc"[licht++ % 3];
+          // Kugeln
+          if (i > 1 && i < hoehe - 1 && x > l + 1 && x < l + breite - 2 && (x * 7 + i * 5 + von) % 23 === 0) c = ["R", "B", "Y", "P"][(x + i) % 4];
+          r[x] = c;
+        }
+        zeilen.push(r);
+      }
+    }
+    for (let i = 0; i < 3; i++) { const r = leer(); for (let x = mitte - 2; x <= mitte + 2; x++) r[x] = x > mitte ? "r" : "T"; zeilen.push(r); }
+    return zeilen.map((r) => r.join(""));
+  }
+  const GESCHENK = (f, s, b) => [
+    `...${b}.${b}...`, `....${b}....`,
+    `${f}${f}${f}${f}${b}${f}${f}${f}${f}`, `${f}${f}${f}${f}${b}${f}${f}${f}${s}`,
+    `${b}${b}${b}${b}${b}${b}${b}${b}${b}`,
+    `${f}${f}${f}${f}${b}${f}${f}${f}${s}`, `${f}${f}${f}${f}${b}${f}${f}${f}${s}`, `${s}${s}${s}${s}${b}${s}${s}${s}${s}`
+  ];
+  const SCHNEEMANN = [
+    "....KKK....", "....KKK....", "...KKKKK...", "..RRRRRRR..", "...WWWWW...", "..WWKWKWW..", "..WWWOOOW..", "...WWWWW...",
+    "..RRRRRRR..", "...WRRWW...", ".WWWWKWWWW.", "WWWWWWWWWWW", "WWWWWKWWWWw", "WWWWWWWWWWw", ".WWWWKWWWw.", "..wwwwwww.."
+  ];
+  const ZUCKERSTANGE = ["..RWR.", ".W...W", ".R...R", "....W.", "....R.", "....W.", "....R.", "....W.", "....R.", "....W."];
+  const weihnachtlich = () => id === "weihnachten";
+  function figuren() {
+    return {
+      baum: (g) => pixelSvg(baumRaster(), g, "baum"),
+      geschenk: (g, i = 0) => pixelSvg(GESCHENK(...[["R", "r", "Y"], ["B", "P", "W"], ["N", "G", "R"], ["Y", "O", "R"]][i % 4]), g, "geschenk-px"),
+      schneemann: (g) => pixelSvg(SCHNEEMANN, g, "schneemann"),
+      stange: (g) => pixelSvg(ZUCKERSTANGE, g, "stange")
+    };
+  }
+  /* Box mit Weihnachtsbaum für die Startseite */
+  function weihnachtsBox() {
+    if (!weihnachtlich()) return "";
+    const f = figuren();
+    return `<div class="weihnachts-box">
+      <div class="weihnachts-szene">
+        ${f.geschenk(5, 1)}${f.baum(8)}${f.geschenk(6, 0)}${f.geschenk(4, 2)}
+      </div>
+      <p>${feiertagsText()}</p>
+    </div>`;
+  }
+  /* Kleine Figur für die Seitenleiste */
+  function saisonFigur() {
+    const f = figuren();
+    if (id === "weihnachten") return f.baum(3);
+    if (id === "winter") return f.schneemann(4);
+    return "";
+  }
+  function fussDeko() {
+    const el = document.getElementById("fussDeko");
+    if (!el) return;
+    const f = figuren();
+    if (id === "weihnachten") el.innerHTML = `${f.baum(6)}${f.geschenk(5, 0)}${f.geschenk(4, 3)}${f.schneemann(6)}${f.stange(5)}${f.geschenk(5, 1)}${f.baum(4)}`;
+    else if (id === "winter") el.innerHTML = `${f.schneemann(6)}${f.baum(4)}${f.schneemann(4)}`;
+    else el.innerHTML = "";
+  }
+
+
   const BAND = {
     weihnachten: ["Frohe Festtage", "Schlittenflug ist da", "Gratis spielen", "Ohne Download", "Ho ho ho"],
     winter: ["Winterzeit ist Spielzeit", "Gratis spielen", "Ohne Download", "Warm bleiben, weiterspielen"],
@@ -528,6 +631,7 @@ window.Deko = (function () {
   /* ---------- Jahreszeit anwenden ---------- */
   function anwenden() {
     laufband();
+    fussDeko();
     const b = document.body;
     b.dataset.saison = id;
     b.classList.toggle("saison-weihnachten", id === "weihnachten");
@@ -571,7 +675,7 @@ window.Deko = (function () {
   }
 
   return {
-    ruhig, szene, parallax, feiertagsText, konfetti, starten, platzhalterBild, saisonSetzen,
+    ruhig, szene, parallax, weihnachtsBox, saisonFigur, figuren, feiertagsText, konfetti, starten, platzhalterBild, saisonSetzen,
     get saison() { return id; }, get thema() { return thema(); }
   };
 })();
