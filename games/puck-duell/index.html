@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puck-Duell</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #070b18; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Outfit", system-ui, sans-serif; color: #fff; }
+    canvas { display: block; width: 100%; height: 100%; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .ui { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(5, 8, 20, .72); backdrop-filter: blur(6px); overflow: auto; }
+    .ui[hidden] { display: none; }
+    .panel { width: min(520px, 100%); padding: 28px 24px; border-radius: 28px; background: linear-gradient(180deg, rgba(30, 40, 80, .9), rgba(14, 20, 44, .95)); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); text-align: center; animation: rein .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+    @keyframes rein { from { opacity: 0; transform: translateY(20px) scale(.95); } }
+    h1 { margin: 0 0 4px; font-size: clamp(40px, 8vw, 60px); font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+    h1 .b { color: #39a7ff; text-shadow: 0 0 24px rgba(57, 167, 255, .7); }
+    h1 .r { color: #ff4d6d; text-shadow: 0 0 24px rgba(255, 77, 109, .7); }
+    .unter { margin: 8px 0 20px; color: #9fb0d8; font-size: 15px; }
+    .wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .opt { padding: 14px 10px; border-radius: 18px; border: 2px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); font-weight: 800; font-size: 17px; transition: transform .15s, border-color .15s, background .15s; }
+    .opt small { display: block; margin-top: 3px; font-weight: 500; font-size: 12.5px; color: #9fb0d8; }
+    .opt:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .3); }
+    .opt.an { border-color: #39a7ff; background: rgba(57, 167, 255, .15); }
+    .stufen { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .3); margin-bottom: 20px; }
+    .stufen[hidden] { display: none; }
+    .stufe { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; color: #c9d4f0; }
+    .stufe.an { background: #fff; color: #0e1430; }
+    .btn { min-width: 200px; height: 56px; padding: 0 28px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #4fb5ff, #2386e6); font-weight: 800; font-size: 19px; box-shadow: 0 6px 0 #1462b0, 0 12px 30px rgba(57, 167, 255, .35); transition: transform .12s; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #1462b0; }
+    .btn.grau { background: rgba(255, 255, 255, .1); box-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+    .reihe { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 10px; }
+    .tipp { margin: 16px 0 0; color: #7f8fb8; font-size: 13px; line-height: 1.5; }
+    .gross { font-size: clamp(56px, 12vw, 84px); font-weight: 900; margin: 6px 0; }
+    .gross .b { color: #39a7ff; } .gross .r { color: #ff4d6d; }
+    .sieger { font-size: 26px; font-weight: 900; }
+    @media (max-height: 460px) { .unter, .tipp { display: none; } .panel { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="ui" id="menu">
+    <div class="panel">
+      <h1><span class="b">Puck</span>-<span class="r">Duell</span></h1>
+      <p class="unter">Air-Hockey auf Eis. Wer zuerst 7 Tore schiesst, gewinnt.</p>
+      <div class="wahl">
+        <button class="opt an" data-modus="cpu">1 Spieler<small>gegen den Computer</small></button>
+        <button class="opt" data-modus="zwei">2 Spieler<small>an einem Gerät</small></button>
+      </div>
+      <div class="stufen" id="stufen">
+        <button class="stufe" data-stufe="leicht">Leicht</button>
+        <button class="stufe an" data-stufe="mittel">Mittel</button>
+        <button class="stufe" data-stufe="schwer">Profi</button>
+      </div>
+      <div><button class="btn" id="los">Anpfiff!</button></div>
+      <p class="tipp" id="tipp"></p>
+    </div>
+  </div>
+
+  <div class="ui" id="pause" hidden>
+    <div class="panel">
+      <h1>Pause</h1>
+      <div class="reihe" style="margin-top:20px"><button class="btn" id="weiter">Weiter</button><button class="btn grau" id="menuKnopf">Menü</button></div>
+    </div>
+  </div>
+
+  <div class="ui" id="ende" hidden>
+    <div class="panel">
+      <div class="sieger" id="sieger">Du gewinnst!</div>
+      <div class="gross"><span class="b" id="tB">0</span> : <span class="r" id="tR">0</span></div>
+      <div class="reihe"><button class="btn" id="nochmal">Revanche</button><button class="btn grau" id="menuKnopf2">Menü</button></div>
+    </div>
+  </div>
+
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const W = 1000, H = 600, TOR = 190, ZIEL = 7, RAND = 24;
+    const c = document.getElementById("c"), x = c.getContext("2d");
+    let dpr = 1, skala = 1, ox = 0, oy = 0;
+    function groesse() {
+      dpr = window.devicePixelRatio || 1; c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+      skala = Math.min(innerWidth / (W + 40), innerHeight / (H + 40));
+      ox = (innerWidth - W * skala) / 2; oy = (innerHeight - H * skala) / 2;
+    }
+    addEventListener("resize", groesse); groesse();
+    const $ = (id) => document.getElementById(id);
+    const zufall = (a, b) => a + Math.random() * (b - a);
+    const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    /* ---------- Ton ---------- */
+    const Ton = {
+      ac: null,
+      init() { if (this.ac) { this.ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.ac = new AC(); this.out = this.ac.createGain(); this.out.gain.value = 0.4; this.out.connect(this.ac.destination); const n = this.ac.sampleRate, b = this.ac.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.rausch = b; },
+      ton(f, d, typ = "sine", v = 0.2, wann = 0, bis) {
+        if (!this.ac || (zustand !== "spiel" && !this.immer)) return; const t = this.ac.currentTime + wann, o = this.ac.createOscillator(), gn = this.ac.createGain();
+        o.type = typ; o.frequency.setValueAtTime(f, t); if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + d);
+        gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(gn); gn.connect(this.out); o.start(t); o.stop(t + d + 0.02);
+      },
+      klack(st) { if (!this.ac || zustand !== "spiel") return; const v = Math.min(0.5, 0.08 + st * 0.0004); this.ton(900, 0.05, "triangle", v, 0, 300); const s = this.ac.createBufferSource(), f = this.ac.createBiquadFilter(), gn = this.ac.createGain(); s.buffer = this.rausch; f.type = "bandpass"; f.frequency.value = 2500; gn.gain.setValueAtTime(v, this.ac.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001, this.ac.currentTime + 0.05); s.connect(f); f.connect(gn); gn.connect(this.out); s.start(); s.stop(this.ac.currentTime + 0.06); },
+      bande(st) { this.ton(260, 0.06, "triangle", Math.min(0.3, 0.05 + st * 0.0003)); },
+      tor() { [523, 659, 784, 1046].forEach((f, i) => this.ton(f, 0.25, "square", 0.08, i * 0.09)); this.ton(196, 0.7, "sawtooth", 0.07); },
+      sieg() { this.immer = true; setTimeout(() => this.immer = false, 1500); [523, 659, 784, 659, 784, 1046].forEach((f, i) => this.ton(f, 0.22, "square", 0.09, i * 0.13)); },
+      pfiff() { this.ton(2600, 0.25, "sine", 0.15); this.ton(2650, 0.25, "sine", 0.1); }
+    };
+
+    /* ---------- Zustand ---------- */
+    let modus = localStorage.getItem("puck-modus") || "cpu", stufe = localStorage.getItem("puck-stufe") || "mittel";
+    const STUFEN = { leicht: { max: 520, reakt: 0.14, fehler: 50 }, mittel: { max: 850, reakt: 0.06, fehler: 22 }, schwer: { max: 1250, reakt: 0.015, fehler: 6 } };
+    let zustand = "menu", toreB = 0, toreR = 0, zeit = 0, pausePuck = 0, torFlash = 0, torSeite = 0, wackeln = 0, torText = 0;
+    const puck = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 22, spur: [] };
+    const blau = { x: 150, y: H / 2, vx: 0, vy: 0, r: 38, zx: 150, zy: H / 2, farbe: "#39a7ff", seite: -1 };
+    const rot = { x: W - 150, y: H / 2, vx: 0, vy: 0, r: 38, zx: W - 150, zy: H / 2, farbe: "#ff4d6d", seite: 1 };
+    let funken = [], ringe = [];
+    let cpuZiel = { x: W - 150, y: H / 2 }, cpuDenk = 0;
+
+    function anstoss(seite) {
+      puck.x = W / 2 + seite * 120; puck.y = H / 2; puck.vx = 0; puck.vy = 0; puck.spur = [];
+      pausePuck = 0.8;
+    }
+    function starten() {
+      Ton.init(); localStorage.setItem("puck-modus", modus); localStorage.setItem("puck-stufe", stufe);
+      toreB = 0; toreR = 0; zustand = "spiel"; zeigen(null);
+      blau.x = blau.zx = 150; blau.y = blau.zy = H / 2; rot.x = rot.zx = W - 150; rot.y = rot.zy = H / 2;
+      anstoss(Math.random() < 0.5 ? -1 : 1); Ton.pfiff();
+      SpielSDK.spielGestartet();
+    }
+    function ende() {
+      zustand = "ende";
+      const blauGewinnt = toreB > toreR;
+      $("tB").textContent = toreB; $("tR").textContent = toreR;
+      $("sieger").textContent = modus === "cpu" ? (blauGewinnt ? "Du gewinnst!" : "Der Computer gewinnt") : (blauGewinnt ? "Blau gewinnt!" : "Rot gewinnt!");
+      $("sieger").style.color = blauGewinnt ? "#39a7ff" : "#ff4d6d";
+      zeigen("ende"); Ton.sieg();
+      if (modus === "cpu") {
+        const bonus = { leicht: 1, mittel: 2, schwer: 3 }[stufe];
+        SpielSDK.spielVorbei((toreB * 100 + (blauGewinnt ? 500 + (ZIEL - toreR) * 100 : 0)) * bonus);
+      } else SpielSDK.spielVorbei(0);
+    }
+    const ui = { menu: $("menu"), pause: $("pause"), ende: $("ende") };
+    function zeigen(n) { for (const k in ui) ui[k].hidden = k !== n; }
+    function menuZeigen() { zustand = "menu"; menuAktualisieren(); zeigen("menu"); anstoss(1); }
+    function menuAktualisieren() {
+      for (const b of document.querySelectorAll(".opt")) b.classList.toggle("an", b.dataset.modus === modus);
+      for (const b of document.querySelectorAll(".stufe")) b.classList.toggle("an", b.dataset.stufe === stufe);
+      $("stufen").hidden = modus !== "cpu";
+      $("tipp").innerHTML = modus === "cpu" ? "Steuere den blauen Schläger mit Maus, Finger oder WASD." : "Blau: WASD oder linke Hälfte antippen · Rot: Pfeiltasten oder rechte Hälfte.<br>Auf dem Tablet können beide gleichzeitig spielen.";
+    }
+    for (const b of document.querySelectorAll(".opt")) b.onclick = () => { modus = b.dataset.modus; menuAktualisieren(); };
+    for (const b of document.querySelectorAll(".stufe")) b.onclick = () => { stufe = b.dataset.stufe; menuAktualisieren(); };
+    $("los").onclick = starten; $("nochmal").onclick = starten;
+    $("weiter").onclick = () => pause(false); $("menuKnopf").onclick = menuZeigen; $("menuKnopf2").onclick = menuZeigen;
+    function pause(an) { if (an && zustand === "spiel") { zustand = "pause"; zeigen("pause"); } else if (!an && zustand === "pause") { zustand = "spiel"; zeigen(null); } }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+
+    /* ---------- Eingabe ---------- */
+    const tasten = {};
+    addEventListener("keydown", (e) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+      if (e.key === "p" || e.key === "P" || e.key === "Escape") { if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); return; }
+      if ((zustand === "menu" || zustand === "ende") && e.key === "Enter") { starten(); return; }
+      tasten[e.key.toLowerCase()] = true;
+    });
+    addEventListener("keyup", (e) => { tasten[e.key.toLowerCase()] = false; });
+    const zeiger = new Map(); // pointerId -> Schläger
+    const spielPos = (e) => ({ x: (e.clientX - ox) / skala, y: (e.clientY - oy) / skala });
+    function zeigerSetzen(e) {
+      if (zustand !== "spiel") return;
+      const p = spielPos(e);
+      let s = zeiger.get(e.pointerId);
+      if (!s) { s = modus === "zwei" && p.x > W / 2 ? rot : blau; if (e.pointerType !== "mouse" || e.type === "pointerdown") zeiger.set(e.pointerId, s); }
+      if (modus === "cpu") s = blau;
+      s.zx = p.x; s.zy = p.y; s.zeiger = true;
+    }
+    c.addEventListener("pointerdown", (e) => { Ton.init(); zeiger.delete(e.pointerId); zeigerSetzen(e); });
+    c.addEventListener("pointermove", zeigerSetzen);
+    const loslassen = (e) => { if (e.pointerType !== "mouse") zeiger.delete(e.pointerId); };
+    c.addEventListener("pointerup", loslassen); c.addEventListener("pointercancel", loslassen);
+
+    /* ---------- Physik ---------- */
+    function schlaegerBewegen(s, dt) {
+      const links = s.seite < 0;
+      const minX = links ? RAND + s.r : W / 2 + s.r, maxX = links ? W / 2 - s.r : W - RAND - s.r;
+      const tk = links ? { u: "w", d: "s", l: "a", r: "d" } : { u: "arrowup", d: "arrowdown", l: "arrowleft", r: "arrowright" };
+      const tastenAktiv = links ? (tasten.w || tasten.a || tasten.s || tasten.d || (modus === "cpu" && (tasten.arrowup || tasten.arrowdown || tasten.arrowleft || tasten.arrowright)))
+        : (tasten[tk.u] || tasten[tk.d] || tasten[tk.l] || tasten[tk.r]);
+      if (tastenAktiv) {
+        const sp = 720;
+        let dx = (tasten[tk.r] ? 1 : 0) - (tasten[tk.l] ? 1 : 0), dy = (tasten[tk.d] ? 1 : 0) - (tasten[tk.u] ? 1 : 0);
+        if (links && modus === "cpu") { dx += (tasten.arrowright ? 1 : 0) - (tasten.arrowleft ? 1 : 0); dy += (tasten.arrowdown ? 1 : 0) - (tasten.arrowup ? 1 : 0); }
+        const l = Math.hypot(dx, dy) || 1;
+        s.zx = s.x + (dx / l) * sp * dt * 3; s.zy = s.y + (dy / l) * sp * dt * 3;
+      }
+      const zx = klemm(s.zx, minX, maxX), zy = klemm(s.zy, RAND + s.r, H - RAND - s.r);
+      const altX = s.x, altY = s.y;
+      let dx = zx - s.x, dy = zy - s.y;
+      const maxV = s === rot && modus === "cpu" ? STUFEN[stufe].max : 2600;
+      const d = Math.hypot(dx, dy), maxD = maxV * dt;
+      if (d > maxD) { dx *= maxD / d; dy *= maxD / d; }
+      s.x += dx; s.y += dy;
+      s.vx = (s.x - altX) / Math.max(dt, 0.001); s.vy = (s.y - altY) / Math.max(dt, 0.001);
+    }
+
+    function cpuDenken(dt) {
+      const st = STUFEN[stufe];
+      cpuDenk -= dt;
+      if (cpuDenk > 0) return;
+      cpuDenk = st.reakt;
+      const torX = W - RAND, heimX = W - 110;
+      const fehler = () => zufall(-st.fehler, st.fehler);
+      if (puck.x < W / 2 - 10) {
+        // Verteidigung: zwischen Puck und Tor stehen
+        const t = 0.5;
+        cpuZiel = { x: heimX, y: H / 2 + (puck.y - H / 2) * 0.45 + fehler() };
+      } else if (puck.vx > 250 && puck.x < rot.x) {
+        // Puck kommt schnell: Linie halten
+        const tZeit = (heimX - puck.x) / puck.vx;
+        let py = puck.y + puck.vy * tZeit;
+        while (py < RAND || py > H - RAND) py = py < RAND ? 2 * RAND - py : 2 * (H - RAND) - py;
+        cpuZiel = { x: heimX - 20, y: py + fehler() };
+      } else {
+        // Angriff: von hinten auf den Puck, Richtung Tor des Gegners
+        const zielY = H / 2 + zufall(-TOR * 0.4, TOR * 0.4);
+        const ax = puck.x - 0, ay = puck.y;
+        const rx = ax - RAND, ry = ay - zielY, l = Math.hypot(rx, ry) || 1;
+        const hinten = { x: ax + (rx / l) * (puck.r + rot.r - 6), y: ay + (ry / l) * (puck.r + rot.r - 6) };
+        const hinterPuck = rot.x > puck.x + 10;
+        cpuZiel = hinterPuck ? { x: puck.x - 30 + fehler() * 0.3, y: puck.y + fehler() * 0.3 } : { x: hinten.x + 50, y: hinten.y + (rot.y < puck.y ? -40 : 40) };
+        if (hinterPuck && Math.abs(rot.y - hinten.y) < 30) cpuZiel = { x: puck.x - 40, y: puck.y };
+      }
+    }
+
+    function stoss(s) {
+      const dx = puck.x - s.x, dy = puck.y - s.y, d = Math.hypot(dx, dy), min = puck.r + s.r;
+      if (d >= min || d === 0) return;
+      const nx = dx / d, ny = dy / d;
+      puck.x = s.x + nx * min; puck.y = s.y + ny * min;
+      const rvx = puck.vx - s.vx, rvy = puck.vy - s.vy, vn = rvx * nx + rvy * ny;
+      if (vn < 0) {
+        const e = 0.92;
+        puck.vx -= (1 + e) * vn * nx; puck.vy -= (1 + e) * vn * ny;
+        const st = Math.abs(vn);
+        Ton.klack(st);
+        if (st > 400) { wackeln = Math.min(10, st / 200); funkenAus(puck.x - nx * puck.r, puck.y - ny * puck.r, s.farbe, Math.min(24, st / 60)); }
+        ringe.push({ x: puck.x - nx * puck.r, y: puck.y - ny * puck.r, r: 8, l: 0.35, f: s.farbe });
+      }
+      const sp = Math.hypot(puck.vx, puck.vy), MAX = 2100;
+      if (sp > MAX) { puck.vx *= MAX / sp; puck.vy *= MAX / sp; }
+    }
+
+    function funkenAus(x0, y0, f, n = 14) { for (let i = 0; i < n; i++) { const a = zufall(0, 6.28), v = zufall(80, 420); funken.push({ x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: zufall(0.3, 0.7), f }); } }
+
+    function update(dt) {
+      zeit += dt;
+      wackeln = Math.max(0, wackeln - dt * 40); torFlash = Math.max(0, torFlash - dt); torText = Math.max(0, torText - dt);
+      if (zustand === "pause") return;
+      const demo = zustand !== "spiel";
+
+      if (demo) {
+        // Beide Schläger spielen von selbst
+        blau.zx = puck.x < W / 2 ? puck.x - 30 : 140; blau.zy = puck.y + Math.sin(zeit * 2) * 20;
+        rot.zx = puck.x > W / 2 ? puck.x + 30 : W - 140; rot.zy = puck.y + Math.cos(zeit * 2) * 20;
+      } else if (modus === "cpu") { cpuDenken(dt); rot.zx = cpuZiel.x; rot.zy = cpuZiel.y; }
+
+      const N = 4, h = dt / N;
+      for (let i = 0; i < N; i++) {
+        schlaegerBewegen(blau, h); schlaegerBewegen(rot, h);
+        if (pausePuck > 0) continue;
+        puck.x += puck.vx * h; puck.y += puck.vy * h;
+        const reib = Math.pow(0.55, h);
+        puck.vx *= reib; puck.vy *= reib;
+        // Banden
+        if (puck.y < RAND + puck.r) { puck.y = RAND + puck.r; if (puck.vy < 0) { Ton.bande(Math.abs(puck.vy)); puck.vy = -puck.vy * 0.9; } }
+        if (puck.y > H - RAND - puck.r) { puck.y = H - RAND - puck.r; if (puck.vy > 0) { Ton.bande(Math.abs(puck.vy)); puck.vy = -puck.vy * 0.9; } }
+        const imTor = Math.abs(puck.y - H / 2) < TOR / 2 - 4;
+        if (puck.x < RAND + puck.r && !imTor) { puck.x = RAND + puck.r; if (puck.vx < 0) { Ton.bande(Math.abs(puck.vx)); puck.vx = -puck.vx * 0.9; } }
+        if (puck.x > W - RAND - puck.r && !imTor) { puck.x = W - RAND - puck.r; if (puck.vx > 0) { Ton.bande(Math.abs(puck.vx)); puck.vx = -puck.vx * 0.9; } }
+        // Torpfosten
+        for (const px of [RAND, W - RAND]) for (const py of [H / 2 - TOR / 2, H / 2 + TOR / 2]) {
+          const dx = puck.x - px, dy = puck.y - py, d = Math.hypot(dx, dy);
+          if (d < puck.r && d > 0) { const nx = dx / d, ny = dy / d; puck.x = px + nx * puck.r; puck.y = py + ny * puck.r; const vn = puck.vx * nx + puck.vy * ny; if (vn < 0) { puck.vx -= 1.8 * vn * nx; puck.vy -= 1.8 * vn * ny; Ton.bande(Math.abs(vn)); } }
+        }
+        stoss(blau); stoss(rot);
+        // Tor?
+        if (puck.x < RAND - puck.r * 0.5 || puck.x > W - RAND + puck.r * 0.5) {
+          const fuerBlau = puck.x > W / 2;
+          if (!demo) { if (fuerBlau) toreB++; else toreR++; }
+          torSeite = fuerBlau ? 1 : -1; torFlash = 1; torText = 1.6; wackeln = 16;
+          funkenAus(fuerBlau ? W - RAND : RAND, puck.y, fuerBlau ? "#39a7ff" : "#ff4d6d", 70);
+          if (!demo) Ton.tor();
+          if (!demo && (toreB >= ZIEL || toreR >= ZIEL)) { pausePuck = 99; setTimeout(ende, 1200); }
+          else anstoss(fuerBlau ? 1 : -1);
+          break;
+        }
+      }
+      if (pausePuck > 0) pausePuck -= dt;
+      if (pausePuck > 50) puck.x = -999;
+      // Puck festgefahren in einer Ecke? Sanft anschubsen
+      if (Math.hypot(puck.vx, puck.vy) < 8 && pausePuck <= 0 && !demo) { puck.stillZeit = (puck.stillZeit || 0) + dt; if (puck.stillZeit > 4) { puck.vx += puck.x < W / 2 ? 200 : -200; puck.stillZeit = 0; } } else puck.stillZeit = 0;
+      if (demo && Math.hypot(puck.vx, puck.vy) < 30 && pausePuck <= 0) { puck.vx += zufall(-300, 300); puck.vy += zufall(-300, 300); }
+      puck.spur.unshift({ x: puck.x, y: puck.y }); if (puck.spur.length > 14) puck.spur.pop();
+      for (const f of funken) { f.l -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= 0.93; f.vy *= 0.93; }
+      funken = funken.filter((f) => f.l > 0);
+      for (const r of ringe) { r.l -= dt; r.r += 160 * dt; }
+      ringe = ringe.filter((r) => r.l > 0);
+    }
+
+    /* ---------- Zeichnen ---------- */
+    function kreis(x0, y0, r) { x.beginPath(); x.arc(x0, y0, r, 0, Math.PI * 2); }
+    function schlaeger(s) {
+      x.save(); x.translate(s.x, s.y);
+      x.fillStyle = "rgba(0,0,0,.35)"; kreis(6, 8, s.r); x.fill();
+      const g1 = x.createRadialGradient(-10, -12, 4, 0, 0, s.r);
+      g1.addColorStop(0, "#ffffff"); g1.addColorStop(0.25, s.farbe); g1.addColorStop(1, s === blau ? "#14508f" : "#8f1430");
+      x.shadowColor = s.farbe; x.shadowBlur = 30; x.fillStyle = g1; kreis(0, 0, s.r); x.fill(); x.shadowBlur = 0;
+      x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 3; kreis(0, 0, s.r * 0.62); x.stroke();
+      const g2 = x.createRadialGradient(-5, -6, 2, 0, 0, s.r * 0.45);
+      g2.addColorStop(0, "#ffffff"); g2.addColorStop(0.4, s.farbe); g2.addColorStop(1, s === blau ? "#1a5fa8" : "#a81a3a");
+      x.fillStyle = g2; kreis(0, 0, s.r * 0.45); x.fill();
+      x.restore();
+    }
+    function zeichnen() {
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      const hg = x.createRadialGradient(c.width / 2, c.height / 2, 0, c.width / 2, c.height / 2, Math.max(c.width, c.height) * 0.7);
+      hg.addColorStop(0, "#141d3d"); hg.addColorStop(1, "#060914");
+      x.fillStyle = hg; x.fillRect(0, 0, c.width, c.height);
+      const sx = wackeln ? zufall(-wackeln, wackeln) : 0, sy = wackeln ? zufall(-wackeln, wackeln) : 0;
+      x.setTransform(dpr * skala, 0, 0, dpr * skala, dpr * (ox + sx), dpr * (oy + sy));
+
+      // Tisch
+      x.save();
+      x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 50;
+      x.fillStyle = "#1b2347"; x.beginPath(); x.roundRect(-14, -14, W + 28, H + 28, 46); x.fill();
+      x.restore();
+      x.fillStyle = "#0f1530"; x.beginPath(); x.roundRect(0, 0, W, H, 36); x.fill();
+      // Eisfläche
+      const eis = x.createLinearGradient(0, 0, W, H);
+      eis.addColorStop(0, "#e9f3ff"); eis.addColorStop(0.5, "#d6e7fb"); eis.addColorStop(1, "#e4efff");
+      x.fillStyle = eis; x.beginPath(); x.roundRect(RAND, RAND, W - 2 * RAND, H - 2 * RAND, 10); x.fill();
+      // Kratzer im Eis
+      x.save(); x.beginPath(); x.roundRect(RAND, RAND, W - 2 * RAND, H - 2 * RAND, 10); x.clip();
+      x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = 1;
+      for (let i = 0; i < 40; i++) { const a = (i * 97) % W, b = (i * 53) % H; x.beginPath(); x.moveTo(a, b); x.lineTo(a + 40 + (i % 5) * 10, b + 8 - (i % 3) * 8); x.stroke(); }
+      // Linien
+      x.strokeStyle = "rgba(255, 77, 109, .55)"; x.lineWidth = 5; x.beginPath(); x.moveTo(W / 2, RAND); x.lineTo(W / 2, H - RAND); x.stroke();
+      x.lineWidth = 4; kreis(W / 2, H / 2, 80); x.stroke();
+      x.fillStyle = "rgba(255, 77, 109, .55)"; kreis(W / 2, H / 2, 8); x.fill();
+      x.strokeStyle = "rgba(57, 167, 255, .45)"; x.lineWidth = 4;
+      x.beginPath(); x.arc(RAND, H / 2, TOR / 2 + 40, -Math.PI / 2, Math.PI / 2); x.stroke();
+      x.beginPath(); x.arc(W - RAND, H / 2, TOR / 2 + 40, Math.PI / 2, Math.PI * 1.5); x.stroke();
+      x.strokeStyle = "rgba(57, 167, 255, .3)"; x.beginPath(); x.moveTo(W * 0.3, RAND); x.lineTo(W * 0.3, H - RAND); x.moveTo(W * 0.7, RAND); x.lineTo(W * 0.7, H - RAND); x.stroke();
+      // Logo in der Mitte
+      x.fillStyle = "rgba(20, 40, 90, .07)"; x.font = "900 120px Outfit, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("PUCK", W / 2, H / 2 + 4);
+      // Tor-Blitz
+      if (torFlash > 0) {
+        const gx = torSeite > 0 ? W : 0;
+        const tg = x.createRadialGradient(gx, H / 2, 0, gx, H / 2, 500);
+        tg.addColorStop(0, torSeite > 0 ? `rgba(57,167,255,${torFlash * 0.6})` : `rgba(255,77,109,${torFlash * 0.6})`); tg.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = tg; x.fillRect(0, 0, W, H);
+      }
+      x.restore();
+      // Tore
+      for (const [tx, f] of [[0, "#39a7ff"], [W - RAND, "#ff4d6d"]]) {
+        x.fillStyle = "#05070f"; x.fillRect(tx, H / 2 - TOR / 2, RAND, TOR);
+        x.shadowColor = f; x.shadowBlur = 20; x.fillStyle = f;
+        x.fillRect(tx === 0 ? RAND - 4 : tx, H / 2 - TOR / 2 - 6, 4, 12); x.fillRect(tx === 0 ? RAND - 4 : tx, H / 2 + TOR / 2 - 6, 4, 12);
+        x.fillRect(tx === 0 ? 2 : W - 6, H / 2 - TOR / 2, 4, TOR);
+        x.shadowBlur = 0;
+      }
+      // Luftlöcher-Muster auf der Bande
+      x.fillStyle = "rgba(255,255,255,.08)";
+      for (let i = 60; i < W - 40; i += 40) { kreis(i, RAND / 2, 2); x.fill(); kreis(i, H - RAND / 2, 2); x.fill(); }
+
+      // Puck-Spur
+      puck.spur.forEach((p, i) => { x.globalAlpha = (1 - i / puck.spur.length) * 0.18; x.fillStyle = "#2b3a6b"; kreis(p.x, p.y, puck.r * (1 - i / 30)); x.fill(); });
+      x.globalAlpha = 1;
+      // Puck
+      if (puck.x > -100) {
+        x.fillStyle = "rgba(0,0,0,.3)"; kreis(puck.x + 4, puck.y + 6, puck.r); x.fill();
+        const pg = x.createRadialGradient(puck.x - 6, puck.y - 8, 2, puck.x, puck.y, puck.r);
+        pg.addColorStop(0, "#5a6898"); pg.addColorStop(1, "#141a33");
+        x.fillStyle = pg; kreis(puck.x, puck.y, puck.r); x.fill();
+        x.strokeStyle = "#ffd23d"; x.lineWidth = 3; kreis(puck.x, puck.y, puck.r * 0.62); x.stroke();
+        if (pausePuck > 0 && pausePuck < 50) { x.strokeStyle = `rgba(255,210,61,${0.5 + 0.5 * Math.sin(zeit * 20)})`; x.lineWidth = 3; kreis(puck.x, puck.y, puck.r + 8); x.stroke(); }
+      }
+      schlaeger(blau); schlaeger(rot);
+      // Funken und Ringe
+      x.globalCompositeOperation = "lighter";
+      for (const f of funken) { x.globalAlpha = Math.min(1, f.l * 2); x.fillStyle = f.f; x.fillRect(f.x - 2, f.y - 2, 4, 4); }
+      for (const r of ringe) { x.globalAlpha = r.l * 2.5; x.strokeStyle = r.f; x.lineWidth = 3; kreis(r.x, r.y, r.r); x.stroke(); }
+      x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+
+      // Spielstand
+      if (zustand !== "menu") {
+        x.font = "900 64px Outfit, sans-serif"; x.textBaseline = "middle";
+        x.globalAlpha = 0.85;
+        x.textAlign = "right"; x.fillStyle = "#39a7ff"; x.fillText(toreB, W / 2 - 30, 80);
+        x.textAlign = "left"; x.fillStyle = "#ff4d6d"; x.fillText(toreR, W / 2 + 30, 80);
+        x.globalAlpha = 1;
+        if (torText > 0) {
+          const k = 1 + Math.max(0, torText - 1.3) * 3;
+          x.save(); x.translate(W / 2, H / 2); x.scale(k, k);
+          x.globalAlpha = Math.min(1, torText * 2);
+          x.font = "900 110px Outfit, sans-serif"; x.textAlign = "center";
+          x.fillStyle = "#fff"; x.shadowColor = torSeite > 0 ? "#39a7ff" : "#ff4d6d"; x.shadowBlur = 40;
+          x.fillText("TOR!", 0, 0); x.restore(); x.globalAlpha = 1; x.shadowBlur = 0;
+        }
+      }
+    }
+
+    let vorher = performance.now();
+    function schleife(t) { const dt = Math.max(0, Math.min(0.033, (t - vorher) / 1000)); vorher = t; update(dt); zeichnen(); requestAnimationFrame(schleife); }
+    menuZeigen();
+    requestAnimationFrame(schleife);
+  })();
+  </script>
+</body>
+</html>

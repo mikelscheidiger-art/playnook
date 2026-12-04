@@ -40,6 +40,7 @@
     geschick: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
     puzzle: svg('<path d="M10 3h4v2.5a1.5 1.5 0 1 0 3 0V3h4v7h-2.5a1.5 1.5 0 1 0 0 3H21v8h-7v-2.5a1.5 1.5 0 1 0-3 0V21H3v-8h2.5a1.5 1.5 0 1 0 0-3H3V3h7z"/>'),
     klassiker: svg('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+    weihnachten: svg('<path d="M12 2l3 5h-2l4 6h-2.5l3.5 5H6l3.5-5H7l4-6H9z"/><path d="M12 18v4"/>'),
     "zwei-spieler": svg('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 20a4 4 0 0 1 7.5-1.5"/>'),
   };
   const KAT_FARBEN = ["#e63946", "#2ec4b6", "#7b6cff", "#f59e0b", "#3b82f6", "#ec4899"];

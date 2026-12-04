@@ -20,12 +20,18 @@ playnook/
 ├── thumbs/               Vorschaubilder der Spiele (quadratisch)
 └── games/
     ├── _vorlage/         Vorlage für neue Spiele
-    └── snake/            Beispielspiel
+    ├── snake/            Snake mit vier Modi
+    ├── schlittenflug/    Weihnachtsspiel im Retro-Pixel-Look (mit 8-Bit-Musik)
+    ├── neon-brecher/     Block-Zertrümmerer mit Extras und Leveln
+    ├── puck-duell/       Air-Hockey gegen den Computer oder zu zweit
+    └── juwelenfieber/    Juwelen-Tauschpuzzle mit Spezialsteinen
 ```
 
 ## Weihnachts-Design ausschalten
 
 In `data/einstellungen.js` `saison: ""` setzen. Dann verschwinden Lichterkette, Schnee, Mütze und Geschenke.
+Das Spiel **Schlittenflug** bleibt in der Kategorie *Weihnachten*. Wer es nach den Festtagen ausblenden will,
+entfernt seinen Eintrag in `data/spiele.js` (oder setzt `neu: false`, damit es nicht mehr oben im Banner steht).
 
 ## Lokal starten
 
@@ -119,7 +125,7 @@ git push -u origin main
 
 - [x] **Phase 1:** Plattform mit Startseite, Kategorien, Suche, Spielseite, Favoriten, Rekorden
 - [x] **Phase 2:** SDK für Spiele
-- [ ] Eigene grössere Spiele hinzufügen
+- [x] Eigene grössere Spiele hinzufügen (Schlittenflug, Neon-Brecher, Puck-Duell, Juwelenfieber)
 - [x] **Phase 3a:** Accounts mit Supabase, Favoriten und Rekorde auf allen Geräten
 - [ ] **Phase 3b:** Highscore-Ranglisten
 - [ ] **Phase 4:** GitHub Actions, eigene Domain, Docker für das Backend

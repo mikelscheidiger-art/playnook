@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schlittenflug</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #070920; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Press Start 2P", monospace; color: #f6f4ff; }
+    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    .ui { position: fixed; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(7, 9, 32, .45); overflow: auto; }
+    .ui[hidden] { display: none; }
+    .panel {
+      position: relative; width: min(500px, 100%); padding: 26px 20px 20px; background: #141a46; text-align: center;
+      box-shadow:
+        0 -4px 0 0 #f6f4ff, 0 4px 0 0 #f6f4ff, -4px 0 0 0 #f6f4ff, 4px 0 0 0 #f6f4ff,
+        0 -8px 0 0 #070920, 0 8px 0 0 #070920, -8px 0 0 0 #070920, 8px 0 0 0 #070920,
+        -4px -4px 0 0 #070920, 4px -4px 0 0 #070920, -4px 4px 0 0 #070920, 4px 4px 0 0 #070920,
+        0 16px 0 4px rgba(0, 0, 0, .35);
+      animation: rein .35s steps(5) both;
+    }
+    @keyframes rein { from { transform: translateY(30px); opacity: 0; } }
+    .panel::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: repeating-linear-gradient(90deg, #e0333f 0 8px, #f6f4ff 8px 16px); }
+    h1 { margin: 6px 0 4px; font-size: clamp(20px, 5.4vw, 34px); line-height: 1.35; color: #f7cd4f; text-shadow: 3px 3px 0 #9c1f33, 6px 6px 0 #070920; font-weight: 400; }
+    .unter { margin: 0 0 18px; font-size: 9px; line-height: 1.9; color: #9fb3e0; }
+    .reihe { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 16px; }
+    .btn { min-width: 168px; padding: 14px 18px; border: 0; background: #e0333f; font-size: 13px; color: #fff;
+      box-shadow: inset -4px -4px 0 #9c1f33, inset 4px 4px 0 #ff6b75, 0 0 0 4px #070920; }
+    .btn:hover { background: #ec4651; }
+    .btn:active { transform: translateY(3px); box-shadow: inset 4px 4px 0 #9c1f33, 0 0 0 4px #070920; }
+    .btn.gruen { background: #2f8f4e; box-shadow: inset -4px -4px 0 #1d5e35, inset 4px 4px 0 #57c27c, 0 0 0 4px #070920; }
+    .btn.gruen:hover { background: #38a05a; }
+    .hilfe { display: grid; grid-template-columns: auto 1fr; gap: 12px 12px; align-items: center; margin: 4px auto 0; max-width: 380px; text-align: left; font-size: 9px; line-height: 1.7; color: #dfe6ff; }
+    .taste { display: inline-block; min-width: 22px; padding: 4px 5px; margin: 1px; background: #f6f4ff; color: #141a46; font-size: 8px; text-align: center; box-shadow: inset -2px -2px 0 #9fb3e0; }
+    .icon { width: 24px; height: 24px; image-rendering: pixelated; }
+    .blink { margin-top: 16px; font-size: 9px; color: #f7cd4f; animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .best { margin-top: 14px; font-size: 9px; color: #9fb3e0; }
+    .best b { color: #f7cd4f; font-weight: 400; }
+    .gross { margin: 12px 0 6px; font-size: clamp(28px, 8vw, 44px); color: #fff; text-shadow: 4px 4px 0 #e0333f, 8px 8px 0 #070920; }
+    .neu { display: inline-block; margin: 6px 0; padding: 8px 10px; background: #f7cd4f; color: #3a2600; font-size: 9px; animation: blink .6s steps(2) infinite; }
+    .stats { display: flex; justify-content: center; gap: 18px; margin-top: 14px; font-size: 8px; color: #9fb3e0; line-height: 2; }
+    .stats b { display: block; font-size: 14px; color: #fff; font-weight: 400; }
+    .eck { position: fixed; right: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 5; }
+    .eck button { width: 38px; height: 38px; padding: 0; border: 0; background: rgba(20, 26, 70, .8); box-shadow: inset -3px -3px 0 #070920, inset 3px 3px 0 #2b3c7d, 0 0 0 3px #070920; display: grid; place-items: center; }
+    .eck svg { width: 18px; height: 18px; image-rendering: pixelated; }
+    .eck .aus line { display: inline; }
+    @media (max-height: 430px) { .hilfe { display: none; } .unter { margin-bottom: 8px; } .panel { padding-top: 18px; } }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="eck">
+    <button id="tonKnopf" aria-label="Ton an oder aus" title="Ton (M)"></button>
+    <button id="pauseKnopf" aria-label="Pause" title="Pause (P)">
+      <svg viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="1" y="1" width="2" height="6" fill="#f6f4ff"/><rect x="5" y="1" width="2" height="6" fill="#f6f4ff"/></svg>
+    </button>
+  </div>
+
+  <div class="ui" id="menu">
+    <div class="panel">
+      <h1>Schlitten<br>flug</h1>
+      <p class="unter">Heiligabend. Der Sack ist voll.<br>Bring jedem Kind sein Geschenk!</p>
+      <div class="hilfe">
+        <span><span class="taste">↑</span><span class="taste">↓</span></span><span>Fliegen (oder Maus / Finger)</span>
+        <span><span class="taste">LEER</span></span><span>Geschenk abwerfen (oder Klick / Tippen)</span>
+        <span><svg class="icon" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#f7cd4f" d="M3 0h1v2h3v1h-1v1h1v3h-1v-1h-1v-1h-1v1h-1v1h-1v1h-1v-3h1v-1h-1v-1h3z"/></svg></span><span>Häuser mit Stern wünschen sich was. Triff den Kamin!</span>
+        <span><svg class="icon" viewBox="0 0 8 7" shape-rendering="crispEdges"><path fill="#191226" d="M3 2h4v1h1v1h-2v1h-3v-1h-3v-1h3z"/><rect x="1" y="3" width="1" height="1" fill="#f7cd4f"/></svg></span><span>Weich Krähen, Schneebällen, Türmen und Blitzen aus.</span>
+      </div>
+      <div class="reihe"><button class="btn" id="los">Abheben!</button></div>
+      <div class="best">Rekord: <b id="menuBest">0</b></div>
+      <div class="blink">Leertaste drücken</div>
+    </div>
+  </div>
+
+  <div class="ui" id="pause" hidden>
+    <div class="panel">
+      <h1>Pause</h1>
+      <p class="unter">Die Rentiere verschnaufen kurz.</p>
+      <div class="reihe">
+        <button class="btn gruen" id="weiter">Weiter</button>
+        <button class="btn" id="zumMenu">Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ui" id="ende" hidden>
+    <div class="panel">
+      <h1 id="endeTitel">Bruchlandung!</h1>
+      <div class="gross" id="endePunkte">0</div>
+      <div id="endeNeu"></div>
+      <div class="stats">
+        <span><b id="stGeschenke">0</b>Geschenke</span>
+        <span><b id="stKombo">0</b>Beste Kombo</span>
+        <span><b id="stWeg">0</b>Kilometer</span>
+      </div>
+      <div class="reihe"><button class="btn" id="nochmal">Nochmal</button></div>
+      <div class="best">Rekord: <b id="endeBest">0</b></div>
+    </div>
+  </div>
+
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    /* =========================================================
+       Grundlagen: kleines Pixelbild (320x180), wird hochskaliert
+       ========================================================= */
+    const W = 320, H = 180, BODEN = 164;
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const buf = leinwand(W, H), g = buf.getContext("2d");
+    let skala = 1, ox = 0, oy = 0;
+
+    function leinwand(w, h) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; return cv; }
+    function groesse() {
+      const d = window.devicePixelRatio || 1;
+      c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d);
+      skala = Math.min(c.width / W, c.height / H);
+      const ganz = Math.floor(skala);
+      if (ganz >= 2 && skala - ganz < 0.3) skala = ganz;
+      ox = Math.round((c.width - W * skala) / 2); oy = Math.round((c.height - H * skala) / 2);
+      ctx.imageSmoothingEnabled = false;
+    }
+    addEventListener("resize", groesse); groesse();
+
+    const zufall = (a, b) => a + Math.random() * (b - a);
+    const zInt = (a, b) => Math.floor(zufall(a, b + 1));
+    const wahl = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const rund = Math.round;
+    const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map((r) => r.map((v) => (v + 0.5) / 16));
+    const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+
+    /* =========================================================
+       Farben und Sprites
+       ========================================================= */
+    const P = {
+      k: "#1b1428", r: "#e0333f", R: "#9c1f33", w: "#f6f4ff", W: "#b9c3ea", s: "#f4b98f", e: "#1b1428", n: "#ff2b3b",
+      g: "#f7cd4f", G: "#b9822b", Y: "#fff3b0", b: "#9a6234", B: "#5e3820", d: "#3c2416", t: "#2f8f4e", T: "#1d5e35",
+      c: "#c8f0ff", K: "#3a2f52", y: "#ffe066", o: "#ff8a2b"
+    };
+    function sprite(rows, pal = P) {
+      const h = rows.length, w = Math.max(...rows.map((r) => r.length));
+      const cv = leinwand(w, h), x = cv.getContext("2d");
+      rows.forEach((r, yy) => { for (let i = 0; i < r.length; i++) { const col = pal[r[i]]; if (!col) continue; x.fillStyle = col; x.fillRect(i, yy, 1, 1); } });
+      return cv;
+    }
+
+    const SCHLITTEN = sprite([
+      "...............w................",
+      "..............wwk...............",
+      ".............kRrrk..............",
+      "............kRrrrrk.............",
+      "...........kRrrrrrrk............",
+      "...........wwwwwwwwwk...........",
+      "....kkkk...kssssesskk...........",
+      "...kTttTk..kwwwwsnwk............",
+      "..kTtgtttk.wwwwwwwwk............",
+      "..kttttgTk.wwwwwwwwk............",
+      "..kttttttkkRrwwwwRrrk.......kkk.",
+      "kkkkkkkkkkkRrrrwwrrrrkkkkkkkkggk",
+      "kgggggggggggggggggggggggggggkkgk",
+      "kRrrrrrrrrrrrrrrrrrrrrrrrrrrRkrk",
+      ".kRrrrrrrgrrrrrrrrgrrrrrrrrrRrk.",
+      "..kRRRRRRRRRRRRRRRRRRRRRRRRRRk..",
+      "...kk......kk.......kk....kk....",
+      ".kGggggggggggggggggggggggggggggk",
+      "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkk."
+    ]);
+
+    const RENTIER_KOPF = [
+      "...............B..B...",
+      "...............BB.B.B.",
+      "................BBBB..",
+      "...............kbbk...",
+      "...............bbbbk..",
+      "..............kbbebbk.",
+      "..............kbbbbbbn",
+      "...kkkkkkkkkkkbbbbkk..",
+      "..kbbbbbbbbbbbbbbk....",
+      ".kwbbbbbbbbbbbbbbk....",
+      "..kbbbbbbbbbbbbbk.....",
+      "...kbbbwwwwwwbbk......"
+    ];
+    const BEINE = [
+      ["....kbk......kbk......", "...kbk........kbk.....", "...dd..........dd....."],
+      ["....kbk......kbk......", ".....kbk....kbk.......", "......dd....dd........"],
+      ["...kbk........kbk.....", "..kbk..........kbk....", ".dd..............dd..."]
+    ];
+    const pNase = { ...P }, pHinten = { ...P, n: P.b, b: "#7d4e2a", B: "#4a2c19" };
+    const RUDOLF = BEINE.map((b) => sprite([...RENTIER_KOPF, ...b], pNase));
+    const RENTIER = BEINE.map((b) => sprite([...RENTIER_KOPF, ...b], pHinten));
+
+    const KRAEHE = [sprite([
+      "......kk....",
+      ".....kKk....",
+      "...kkKkk....",
+      "gkkkykkkkk..",
+      "..kkkkkkkkkk",
+      "....kkkkk..."
+    ]), sprite([
+      "............",
+      "............",
+      "...kkkk.....",
+      "gkkkykkkkk..",
+      "..kkkKkkkkkk",
+      "....kKkkk...",
+      "....kKk.....",
+      "...kk......."
+    ])];
+
+    const STERN = sprite([
+      "....k....",
+      "...kYk...",
+      "kkkkYgkkk",
+      "kYYgggGGk",
+      ".kggggGk.",
+      ".kgggGGk.",
+      "kgGk.kGGk",
+      "kkk...kkk"
+    ]);
+    const GLOCKE = sprite([
+      "...kk...",
+      "..kggk..",
+      ".kgYggk.",
+      ".kgYggk.",
+      ".kgYgGk.",
+      "kggggGGk",
+      "kkkkkkkk",
+      "...kGk.."
+    ]);
+    const STANGE = sprite([
+      "..kkkk..",
+      ".kwrrwk.",
+      "krwkkrwk",
+      "kwk..kwk",
+      "krk..kk.",
+      "kwk.....",
+      "krk.....",
+      "kkk....."
+    ]);
+    const HERZ = sprite([
+      ".kk.kk.",
+      "krrkrrk",
+      "krwrrrk",
+      "krrrrrk",
+      ".krrrk.",
+      "..krk..",
+      "...k..."
+    ]);
+    const HERZ_LEER = sprite([
+      ".kk.kk.",
+      "kKKkKKk",
+      "kKKKKKk",
+      "kKKKKKk",
+      ".kKKKk.",
+      "..kKk..",
+      "...k..."
+    ]);
+    const WUNSCH = sprite([
+      "..y..",
+      ".yYy.",
+      "yYYYy",
+      ".yYy.",
+      "..y.."
+    ]);
+
+    /* Geschenke in verschiedenen Farben */
+    const GESCHENK_FARBEN = [["#e0333f", "#9c1f33"], ["#2f8f4e", "#1d5e35"], ["#4a7bd8", "#2c4f9a"], ["#b25ad8", "#7a3399"], ["#f6f4ff", "#b9c3ea"]];
+    const GESCHENKE = GESCHENK_FARBEN.map(([a, b], i) => {
+      const band = i === 0 ? "#f6f4ff" : "#f7cd4f";
+      const pal = { k: P.k, a, b, x: band };
+      return sprite([
+        ".kxkxk.",
+        "..kxk..",
+        "kkkxkkk",
+        "kaaxaak",
+        "kxxxxxk",
+        "kaaxabk",
+        "kbbxbbk",
+        "kkkkkkk"
+      ], pal);
+    });
+
+    /* =========================================================
+       Pixel-Schrift 3x5
+       ========================================================= */
+    const FONT = {
+      A: "010101111101101", B: "110101110101110", C: "011100100100011", D: "110101101101110", E: "111100110100111",
+      F: "111100110100100", G: "011100101101011", H: "101101111101101", I: "111010010010111", J: "001001001101010",
+      K: "101101110101101", L: "100100100100111", M: "101111111101101", N: "110101101101101", O: "010101101101010",
+      P: "110101110100100", Q: "010101101110011", R: "110101110101101", S: "011100010001110", T: "111010010010010",
+      U: "101101101101111", V: "101101101101010", W: "101101111111101", X: "101101010101101", Y: "101101010010010",
+      Z: "111001010100111", "0": "111101101101111", "1": "010110010010111", "2": "110001010100111", "3": "110001010001110",
+      "4": "101101111001001", "5": "111100110001110", "6": "011100111101111", "7": "111001010010010", "8": "111101111101111",
+      "9": "111101111001110", "+": "000010111010000", "-": "000000111000000", "!": "010010010000010", "x": "000101010101000",
+      ":": "000010000010000", ".": "000000000000010", " ": "000000000000000", "'": "010010000000000"
+    };
+    const textBreite = (s, k = 1) => (s.length * 4 - 1) * k;
+    function schrift(s, x, y, farbe = "#fff", k = 1, ausr = "links", schatten = "#1b1428") {
+      s = String(s).toUpperCase().replace(/X(?=\d)/g, "x");
+      if (ausr === "mitte") x -= textBreite(s, k) / 2; else if (ausr === "rechts") x -= textBreite(s, k);
+      x = rund(x); y = rund(y);
+      for (const lage of schatten ? [[k, k, schatten], [0, 0, farbe]] : [[0, 0, farbe]]) {
+        g.fillStyle = lage[2];
+        for (let i = 0; i < s.length; i++) {
+          const f = FONT[s[i]] || FONT[s[i].toUpperCase()]; if (!f) continue;
+          for (let p = 0; p < 15; p++) if (f[p] === "1") g.fillRect(x + i * 4 * k + (p % 3) * k + lage[0], y + Math.floor(p / 3) * k + lage[1], k, k);
+        }
+      }
+    }
+
+    /* =========================================================
+       Hintergrund (einmal vorberechnet)
+       ========================================================= */
+    function bildDaten(w, h, fn) {
+      const cv = leinwand(w, h), x = cv.getContext("2d"), d = x.createImageData(w, h);
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+        const col = fn(xx, yy); if (!col) continue;
+        const i = (yy * w + xx) * 4; d.data[i] = col[0]; d.data[i + 1] = col[1]; d.data[i + 2] = col[2]; d.data[i + 3] = 255;
+      }
+      x.putImageData(d, 0, 0); return cv;
+    }
+
+    const HIMMEL_FARBEN = ["#080a24", "#0d1133", "#131943", "#1a2254", "#232d66", "#2e3a78", "#3c4485", "#4f4a8c", "#644f8f", "#7a5590"].map(hexRgb);
+    const HIMMEL = bildDaten(W, H, (xx, yy) => {
+      const t = Math.min(1, yy / (BODEN - 10)) * (HIMMEL_FARBEN.length - 1);
+      const i = Math.min(HIMMEL_FARBEN.length - 2, Math.floor(t)), f = t - i;
+      return f > BAYER[yy % 4][xx % 4] ? HIMMEL_FARBEN[i + 1] : HIMMEL_FARBEN[i];
+    });
+
+    const MOND = (() => {
+      const R = 13, S = 40, m = S / 2;
+      const hell = hexRgb("#fdf3c8"), schatten = hexRgb("#e9d9a0"), krater = hexRgb("#d9c68a"), glow = hexRgb("#3d4588"), glow2 = hexRgb("#2c3573");
+      const krat = [[-4, -3, 3], [4, 2, 2.5], [-2, 5, 2], [5, -5, 1.6], [-7, 2, 1.3]];
+      return bildDaten(S, S, (xx, yy) => {
+        const dx = xx - m + 0.5, dy = yy - m + 0.5, d = Math.hypot(dx, dy), b = BAYER[yy % 4][xx % 4];
+        if (d <= R) {
+          for (const [kx, ky, kr] of krat) if (Math.hypot(dx - kx, dy - ky) < kr) return krater;
+          return dx + dy > 9 && (dx + dy - 9) / 8 > b ? schatten : hell;
+        }
+        if (d < R + 4) return (R + 4 - d) / 4 > b * 0.9 ? glow : null;
+        if (d < R + 9) return (R + 9 - d) / 9 > b * 1.6 ? glow2 : null;
+        return null;
+      });
+    })();
+
+    const BERG_W = 640;
+    function welle(xx, teile) { let v = 0; for (const [a, k, p] of teile) v += a * Math.sin((xx / BERG_W) * Math.PI * 2 * k + p); return v; }
+    const BERGE = (() => {
+      const teile = [[14, 2, 0.4], [9, 5, 1.7], [5, 11, 0.3], [2.5, 23, 2.1]];
+      const fels = hexRgb("#1d2359"), fels2 = hexRgb("#161b49"), kante = hexRgb("#3a4688"), schnee = hexRgb("#c5d0f2"), schnee2 = hexRgb("#8493cf");
+      return bildDaten(BERG_W, 80, (xx, yy) => {
+        const r = rund(44 - welle(xx, teile)), rn = 44 - welle(xx + 2, teile);
+        if (yy < r) return null;
+        const tiefe = yy - r, b = BAYER[yy % 4][xx % 4];
+        const schattenSeite = rn > r;
+        const zacken = ((xx * 7) % 5) + ((xx * 13) % 3);
+        if (r < 34 && tiefe < (34 - r) * 0.7 + zacken) return schattenSeite ? (b > 0.3 ? schnee2 : schnee) : schnee;
+        if (tiefe === 0) return kante;
+        return schattenSeite && b > 0.3 ? fels2 : fels;
+      });
+    })();
+
+    const HUEGEL = (() => {
+      const cv = leinwand(BERG_W, 70), x = cv.getContext("2d");
+      const teile = [[6, 3, 1.1], [4, 7, 0.2], [2, 13, 2.6]];
+      const ridge = (xx) => 34 - welle(xx, teile);
+      for (let xx = 0; xx < BERG_W; xx++) {
+        const r = rund(ridge(xx));
+        x.fillStyle = "#16204a"; x.fillRect(xx, r, 1, 70 - r);
+        x.fillStyle = "#2b3a72"; x.fillRect(xx, r, 1, 1);
+      }
+      // Tannen
+      const baum = (bx, h) => {
+        const by = rund(ridge(bx)) + 2;
+        x.fillStyle = "#3a2416"; x.fillRect(bx, by - 2, 1, 3);
+        for (let i = 0; i < h; i++) {
+          const half = Math.floor((i % (h / 3 | 0 || 1)) * 0.6 + i * 0.22);
+          x.fillStyle = i % 4 === 0 ? "#7f93cf" : "#0e1636";
+          x.fillRect(bx - half, by - h + i - 1, half * 2 + 1, 1);
+        }
+        x.fillStyle = "#c5d0f2"; x.fillRect(bx, by - h - 1, 1, 1);
+      };
+      for (let i = 0; i < 120; i++) { const bx = (i * 37 + (i * i * 13) % 23) % BERG_W; baum(bx, 7 + (i * 7) % 9); }
+      // ein paar Hütten mit Licht in der Ferne
+      for (const hx of [90, 330, 520]) {
+        const hy = rund(ridge(hx)) + 1;
+        x.fillStyle = "#0e1636"; x.fillRect(hx - 4, hy - 5, 9, 6);
+        x.fillStyle = "#c5d0f2"; x.fillRect(hx - 5, hy - 6, 11, 1); x.fillRect(hx - 4, hy - 7, 9, 1);
+        x.fillStyle = "#ffcf5a"; x.fillRect(hx - 2, hy - 3, 2, 2); x.fillRect(hx + 2, hy - 3, 1, 2);
+      }
+      return cv;
+    })();
+
+    const BODEN_BILD = (() => {
+      const hell = hexRgb("#e9efff"), mittel = hexRgb("#c3cff3"), dunkel = hexRgb("#9aa9de"), blau = hexRgb("#7c8bc9");
+      return bildDaten(BERG_W, H - BODEN + 4, (xx, yy) => {
+        const kante = 3 + rund(Math.sin(xx * 0.09) * 1.3 + Math.sin(xx * 0.23 + 1) * 0.8);
+        if (yy < kante) return null;
+        const t = yy - kante, b = BAYER[yy % 4][xx % 4];
+        if (t === 0) return hell;
+        if (t < 3) return b > 0.25 ? hell : mittel;
+        if (t < 8) return b > 0.55 ? mittel : (b > 0.2 ? hell : dunkel);
+        return b > 0.4 ? mittel : (b > 0.1 ? dunkel : blau);
+      });
+    })();
+
+    const STERNE = Array.from({ length: 140 }, () => ({
+      x: zInt(0, W - 1), y: zInt(0, 115), p: zufall(0, 6.28), s: zufall(0.6, 2.2),
+      f: wahl(["#ffffff", "#ffffff", "#cfe0ff", "#fff1b8", "#b8c8ff"]), gross: Math.random() < 0.08
+    })).filter((s) => !(Math.hypot(s.x - 262, s.y - 30) < 18));
+
+    /* =========================================================
+       Häuser, Türme, Schneemänner
+       ========================================================= */
+    const WAENDE = [["#b8493f", "#8a3030", "ziegel"], ["#8a5a36", "#5e3b22", "holz"], ["#4e6fa8", "#36507f", "holz"], ["#d8c49b", "#a8916a", "putz"], ["#5f8a55", "#41663b", "holz"], ["#c77a3a", "#94552a", "putz"]];
+    const DAECHER = [["#3b2a4a", "#2a1d36"], ["#4d2c2c", "#341d1d"], ["#2e3a58", "#1f2840"]];
+    const TUEREN = ["#9c1f33", "#1d5e35", "#2c4f9a", "#5e3820"];
+
+    function machHaus() {
+      const wand = wahl(WAENDE), dach = wahl(DAECHER);
+      const bw = 30 + 2 * zInt(0, 12), wandH = 18 + zInt(0, 12), dachH = rund(bw * 0.3) + zInt(0, 4);
+      const ueber = 3, kaminExtra = 7 + zInt(0, 3), kaminW = 7;
+      const cw = bw + ueber * 2, ch = wandH + dachH + kaminExtra + 3;
+      const cv = leinwand(cw, ch), x = cv.getContext("2d");
+      const wandOben = ch - wandH, mitte = (cw - 1) / 2;
+      const dachY = (lx) => wandOben - dachH * (1 - Math.abs(lx - mitte) / (cw / 2));
+      const px = (f, xx, yy, w = 1, h = 1) => { x.fillStyle = f; x.fillRect(xx, yy, w, h); };
+
+      // Wand
+      px("#1b1428", ueber, wandOben, bw, wandH);
+      px(wand[0], ueber + 1, wandOben, bw - 2, wandH - 1);
+      for (let yy = wandOben; yy < ch - 1; yy++) for (let xx = ueber + 1; xx < ueber + bw - 1; xx++) {
+        if (wand[2] === "holz" && (yy - wandOben) % 3 === 2) px(wand[1], xx, yy);
+        if (wand[2] === "ziegel" && ((yy - wandOben) % 3 === 2 || (xx + (Math.floor((yy - wandOben) / 3) % 2) * 3) % 6 === 0)) px(wand[1], xx, yy);
+        if (wand[2] === "putz" && BAYER[yy % 4][xx % 4] < 0.12) px(wand[1], xx, yy);
+      }
+      px(wand[1], ueber + 1, wandOben, bw - 2, 2); // Schatten unter dem Dach
+
+      // Fenster
+      const fenster = [];
+      const tuerX = ueber + 3 + zInt(0, Math.max(0, bw - 14));
+      const plaetze = [];
+      for (let fx = ueber + 4; fx < ueber + bw - 10; fx += 11) if (Math.abs(fx - tuerX) > 9) plaetze.push(fx);
+      for (const fx of plaetze) {
+        if (Math.random() < 0.15) continue;
+        const fy = wandOben + 4;
+        px("#1b1428", fx - 1, fy - 1, 8, 9);
+        px("#ffd86b", fx, fy, 6, 7);
+        px("#fff3b0", fx, fy, 2, 2);
+        px("#c98a2a", fx + 3, fy, 1, 7); px("#c98a2a", fx, fy + 3, 6, 1);
+        if (Math.random() < 0.3) { px("#2f8f4e", fx + 1, fy + 3, 1, 3); px("#1d5e35", fx + 1, fy + 5, 2, 1); px("#e0333f", fx + 1, fy + 4, 1, 1); }
+        px("#f6f4ff", fx - 1, fy + 7, 8, 1);
+        fenster.push(fx + 3);
+      }
+      // Tür mit Kranz
+      const tuerH = Math.min(12, wandH - 5), ty = ch - 1 - tuerH;
+      px("#1b1428", tuerX - 1, ty - 1, 8, tuerH + 1);
+      px(wahl(TUEREN), tuerX, ty, 6, tuerH);
+      px("#f7cd4f", tuerX + 4, ty + rund(tuerH / 2), 1, 1);
+      px("#2f8f4e", tuerX + 1, ty + 1, 4, 1); px("#2f8f4e", tuerX + 1, ty + 4, 4, 1); px("#2f8f4e", tuerX + 1, ty + 2, 1, 2); px("#2f8f4e", tuerX + 4, ty + 2, 1, 2);
+      px("#e0333f", tuerX + 2, ty + 4, 2, 1);
+      px("#c3cff3", tuerX - 2, ch - 1, 10, 1);
+
+      // Dach
+      for (let lx = 0; lx < cw; lx++) {
+        const yy = rund(dachY(lx));
+        px("#1b1428", lx, yy - 1, 1, wandOben - yy + 2);
+        px(dach[0], lx, yy + 2, 1, Math.max(0, wandOben - yy - 2));
+        if ((lx % 4) === 0) px(dach[1], lx, yy + 3, 1, Math.max(0, wandOben - yy - 3));
+      }
+      // Kamin (vor dem Dach)
+      const links = Math.random() < 0.5;
+      const kx = links ? rund(cw * 0.24) : rund(cw * 0.66), kTop = rund(Math.min(dachY(kx), dachY(kx + kaminW - 1))) - kaminExtra;
+      for (let lx = kx; lx < kx + kaminW; lx++) {
+        const unten = rund(dachY(lx)) + 2;
+        px("#1b1428", lx, kTop, 1, unten - kTop);
+        if (lx > kx && lx < kx + kaminW - 1) {
+          px("#8e3b34", lx, kTop + 1, 1, unten - kTop - 1);
+          for (let yy = kTop + 2; yy < unten; yy++) if ((yy - kTop) % 3 === 0 || ((lx - kx + Math.floor((yy - kTop) / 3) * 2) % 4 === 0)) px("#5e2522", lx, yy);
+        }
+      }
+      // Schnee auf dem Dach
+      for (let lx = 0; lx < cw; lx++) {
+        const yy = rund(dachY(lx));
+        if (lx >= kx && lx < kx + kaminW) continue;
+        const dicke = 2 + ((lx * 13) % 5 === 0 ? 1 : 0);
+        px("#f6f4ff", lx, yy - 1, 1, dicke); px("#c3cff3", lx, yy - 1 + dicke, 1, 1);
+      }
+      px("#f6f4ff", kx - 1, kTop - 2, kaminW + 2, 2); px("#c3cff3", kx - 1, kTop, kaminW + 2, 1);
+      // Eiszapfen
+      for (let lx = 1; lx < cw - 1; lx += zInt(2, 4)) px("#c8f0ff", lx, wandOben + 1, 1, zInt(1, 3));
+      // Lichterkette entlang der Traufe
+      const lichter = [];
+      for (let lx = ueber + 1; lx < ueber + bw - 1; lx += 3) lichter.push({ x: lx, y: wandOben + 3 + rund(Math.sin(((lx - ueber) / 6) * Math.PI) * 0.8) });
+      return { typ: "haus", cv, w: cw, h: ch, kx, kTop, kaminW, dachY, lichter, fenster, wandOben };
+    }
+
+    function machTurm() {
+      const tw = 22, th = 78, spitze = 24, cw = tw + 6, ch = th + spitze;
+      const cv = leinwand(cw, ch), x = cv.getContext("2d");
+      const px = (f, xx, yy, w = 1, h = 1) => { x.fillStyle = f; x.fillRect(xx, yy, w, h); };
+      const l = 3, o = spitze;
+      px("#1b1428", l, o, tw, th);
+      px("#5b6290", l + 1, o, tw - 2, th);
+      for (let yy = o; yy < ch; yy++) for (let xx = l + 1; xx < l + tw - 1; xx++) {
+        if ((yy - o) % 4 === 3 || (xx + Math.floor((yy - o) / 4) * 3) % 6 === 0) px("#464c78", xx, yy);
+      }
+      px("#3a3f66", l + tw - 5, o, 4, th);
+      // Uhr
+      const ux = l + tw / 2, uy = o + 12;
+      for (let yy = -5; yy <= 5; yy++) for (let xx = -5; xx <= 5; xx++) {
+        const d = Math.hypot(xx, yy);
+        if (d <= 5.4) px(d > 4.4 ? "#1b1428" : "#fdf3c8", ux + xx - 0.5, uy + yy);
+      }
+      px("#1b1428", ux - 0.5, uy - 3, 1, 4); px("#1b1428", ux - 0.5, uy, 3, 1);
+      // Fenster
+      for (const fy of [o + 26, o + 42, o + 58]) { px("#1b1428", l + 8, fy - 1, 6, 10); px("#ffd86b", l + 9, fy, 4, 8); px("#fff3b0", l + 9, fy, 1, 3); px("#f6f4ff", l + 7, fy + 8, 8, 1); }
+      // Spitzdach
+      for (let yy = 0; yy < spitze; yy++) {
+        const half = rund((yy / spitze) * (tw / 2 + 2));
+        px("#1b1428", cw / 2 - half - 1, yy, half * 2 + 2, 1);
+        px("#2e3a58", cw / 2 - half, yy, half * 2, 1);
+        px("#f6f4ff", cw / 2 - half, yy, Math.max(1, rund(half * 0.6)), 1);
+      }
+      px("#f7cd4f", cw / 2 - 1, 0, 2, 2);
+      for (let lx = 0; lx < cw; lx++) px("#f6f4ff", lx, o - 1, 1, 2 + (lx % 3 === 0 ? 1 : 0));
+      return { typ: "turm", cv, w: cw, h: ch, boxen: [{ x: l, y: o - 2, w: tw, h: th + 2 }, { x: cw / 2 - 5, y: 6, w: 10, h: spitze - 6 }] };
+    }
+
+    const SCHNEEMANN = sprite([
+      ".....kkkk.....",
+      ".....kkkk.....",
+      "....kkkkkk....",
+      "....kwwwwk....",
+      "...kwkwwkwk...",
+      "...kwwwwoook..",
+      "....kwwwwk....",
+      "..kkrrrrrrkk..",
+      ".kwwwwrrwwwwk.",
+      "B.kwwwwkwwwk.B",
+      ".BkwwwwwwwwkB.",
+      "..kwwwwkwwwk..",
+      "..kWwwwwwwWk..",
+      ".kwwwwwwwwwwk.",
+      "kwwwwwwkwwwwwk",
+      "kwwwwwwwwwwwWk",
+      "kWwwwwwwwwwWWk",
+      ".kWWwwwwwWWWk.",
+      "..kkkkkkkkkk.."
+    ]);
+
+    /* =========================================================
+       Ton: kleine 8-Bit-Musik (Jingle Bells, gemeinfrei)
+       ========================================================= */
+    const Ton = {
+      ac: null, master: null, musik: null, sfx: null, rausch: null,
+      an: localStorage.getItem("schlittenflug-ton") !== "aus",
+      naechste: 0, index: 0, laeuft: false,
+      init() {
+        if (this.ac) { if (this.ac.state === "suspended") this.ac.resume(); return; }
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        this.ac = new AC();
+        this.master = this.ac.createGain(); this.master.gain.value = this.an ? 0.55 : 0; this.master.connect(this.ac.destination);
+        this.musik = this.ac.createGain(); this.musik.gain.value = 0.32; this.musik.connect(this.master);
+        this.sfx = this.ac.createGain(); this.sfx.gain.value = 0.8; this.sfx.connect(this.master);
+        const len = this.ac.sampleRate * 1, b = this.ac.createBuffer(1, len, this.ac.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this.rausch = b;
+      },
+      umschalten() {
+        this.an = !this.an; localStorage.setItem("schlittenflug-ton", this.an ? "an" : "aus");
+        if (this.master) this.master.gain.setTargetAtTime(this.an ? 0.55 : 0, this.ac.currentTime, 0.02);
+        tonIcon();
+      },
+      ton(f, dauer, typ = "square", vol = 0.2, wann = 0, bis = null, ziel = this.sfx) {
+        if (!this.ac) return;
+        const t = this.ac.currentTime + wann, o = this.ac.createOscillator(), gn = this.ac.createGain();
+        o.type = typ; o.frequency.setValueAtTime(f, t);
+        if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + dauer);
+        gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(vol, t + 0.008);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+        o.connect(gn); gn.connect(ziel); o.start(t); o.stop(t + dauer + 0.02);
+      },
+      geraeusch(dauer, vol = 0.2, filter = 1200, typ = "lowpass", wann = 0, ziel = this.sfx) {
+        if (!this.ac) return;
+        const t = this.ac.currentTime + wann, s = this.ac.createBufferSource(), f = this.ac.createBiquadFilter(), gn = this.ac.createGain();
+        s.buffer = this.rausch; f.type = typ; f.frequency.value = filter;
+        gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+        s.connect(f); f.connect(gn); gn.connect(ziel); s.start(t, Math.random() * 0.5); s.stop(t + dauer + 0.02);
+      },
+      glocke(f, vol = 0.18, wann = 0) {
+        this.ton(f, 0.9, "sine", vol, wann); this.ton(f * 2.76, 0.45, "sine", vol * 0.45, wann); this.ton(f * 5.4, 0.2, "sine", vol * 0.25, wann);
+      },
+      abwurf() { this.ton(700, 0.09, "square", 0.08, 0, 320); },
+      liefern(kombo) { const f = 1046 * Math.pow(2, Math.min(kombo, 8) / 12); this.glocke(f, 0.2); this.glocke(f * 1.26, 0.14, 0.07); this.glocke(f * 1.5, 0.12, 0.14); },
+      daneben() { this.geraeusch(0.15, 0.12, 900); },
+      stern() { this.ton(1318, 0.07, "square", 0.07); this.ton(1976, 0.12, "square", 0.07, 0.05); },
+      extra() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.ton(f, 0.12, "square", 0.08, i * 0.05)); },
+      treffer() { this.geraeusch(0.35, 0.35, 700); this.ton(220, 0.35, "square", 0.14, 0, 55); },
+      verpasst() { this.ton(392, 0.14, "triangle", 0.2); this.ton(311, 0.24, "triangle", 0.2, 0.13); },
+      blitz() { this.geraeusch(0.7, 0.3, 500); this.geraeusch(0.12, 0.25, 4000, "highpass"); },
+      plopp() { this.ton(200, 0.12, "sine", 0.3, 0, 600); this.geraeusch(0.2, 0.15, 3000); },
+      ende() { [523, 466, 415, 392, 330].forEach((f, i) => this.ton(f, 0.22, "square", 0.1, i * 0.16)); },
+
+      MELODIE: (() => {
+        const A = [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, .5], [76, 4],
+          [77, 1], [77, 1], [77, 1.5], [77, .5], [77, 1], [76, 1], [76, 1], [76, .5], [76, .5]];
+        const B1 = [[76, 1], [74, 1], [74, 1], [76, 1], [74, 2], [79, 2]];
+        const B2 = [[79, 1], [79, 1], [77, 1], [74, 1], [72, 4]];
+        return [...A, ...B1, ...A, ...B2];
+      })(),
+      BASS: [48, 48, 48, 48, 53, 48, 43, 43, 48, 48, 48, 48, 53, 48, 43, 48],
+      musikStart() { if (!this.ac || this.laeuft) return; this.laeuft = true; this.naechste = this.ac.currentTime + 0.1; this.index = 0; this.beat = 0; },
+      musikStop() { this.laeuft = false; },
+      planen() {
+        if (!this.ac || !this.laeuft) return;
+        const takt = 0.2;
+        const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+        while (this.naechste < this.ac.currentTime + 0.25) {
+          const wann = this.naechste - this.ac.currentTime;
+          const [note, dauer] = this.MELODIE[this.index];
+          this.ton(mf(note), dauer * takt * 2 * 0.9, "square", 0.075, wann, null, this.musik);
+          this.ton(mf(note - 12), dauer * takt * 2 * 0.5, "triangle", 0.05, wann, null, this.musik);
+          // Bass und Schellen pro Viertel
+          const startBeat = this.beat, endBeat = this.beat + dauer;
+          for (let b = Math.ceil(startBeat - 1e-6); b < endBeat - 1e-6; b++) {
+            const w = wann + (b - startBeat) * takt * 2;
+            const wurzel = this.BASS[Math.floor(b / 4) % 16];
+            this.ton(mf(b % 2 ? wurzel + 7 : wurzel), takt * 1.6, "triangle", 0.16, w, null, this.musik);
+            this.geraeusch(b % 2 ? 0.06 : 0.12, b % 2 ? 0.05 : 0.08, 7000, "highpass", w, this.musik);
+            this.geraeusch(0.05, 0.04, 7000, "highpass", w + takt, this.musik);
+          }
+          this.beat = endBeat % 64;
+          this.naechste += dauer * takt * 2;
+          this.index = (this.index + 1) % this.MELODIE.length;
+          if (this.index === 0) this.beat = 0;
+        }
+      }
+    };
+    const tonKnopf = document.getElementById("tonKnopf");
+    function tonIcon() {
+      tonKnopf.innerHTML = `<svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path fill="#f6f4ff" d="M0 3h2v-1h1v-1h1v-1h1v8h-1v-1h-1v-1h-1v-1h-2z"/>${Ton.an
+        ? '<path fill="#f7cd4f" d="M6 2h1v4h-1zM8 1h1v6h-1z"/>'
+        : '<path fill="#e0333f" d="M6 2h1v1h1v-1h1v1h-1v1h1v1h-1v-1h-1v1h-1v-1h1v-1h-1z"/>'}</svg>`;
+    }
+    tonIcon();
+
+    /* =========================================================
+       Spielzustand
+       ========================================================= */
+    let zustand = "menu"; // menu | spiel | pause | absturz | ende
+    let zeit = 0, tempo = 50, weg = 0, punkte = 0, leben = 3, kombo = 0, besteKombo = 0, geliefert = 0;
+    let rekord = Number(localStorage.getItem("schlittenflug-rekord")) || 0;
+    let boden, naechstX, luft, geschenke, items, baelle, partikel, texte, schnee;
+    let team, unverwundbar, schild, dreifach, wackeln, blitzlicht, abwurfPause, absturzZeit;
+    let tKraehe, tWolke, tStern, tExtra, sternschnuppe;
+    let welt = 0; // gesamte gescrollte Strecke
+
+    function zuruecksetzen(demo) {
+      zeit = 0; tempo = demo ? 46 : 50; weg = 0; punkte = 0; leben = 3; kombo = 0; besteKombo = 0; geliefert = 0;
+      boden = []; naechstX = demo ? -10 : 150; luft = []; geschenke = []; items = []; baelle = []; partikel = []; texte = [];
+      team = { x: 34, y: 60, vy: 0, ziel: 60, frame: 0 };
+      unverwundbar = 0; schild = 0; dreifach = 0; wackeln = 0; blitzlicht = 0; abwurfPause = 0; absturzZeit = 0;
+      tKraehe = 3.5; tWolke = 22; tStern = 2; tExtra = 14; sternschnuppe = null;
+      if (!demo) while (naechstX < W + 20) bodenErzeugen(false);
+      else while (naechstX < W + 20) bodenErzeugen(true);
+    }
+    if (!schnee) schnee = Array.from({ length: 150 }, () => ({ x: zufall(0, W), y: zufall(0, H), z: zufall(0.3, 1.7), p: zufall(0, 6.28) }));
+
+    function bodenErzeugen(demo) {
+      const spiel = !demo && zustand === "spiel";
+      let obj;
+      if (spiel && zeit > 12 && Math.random() < 0.1 + Math.min(0.12, zeit / 900)) {
+        const def = machTurm();
+        obj = { def, x: naechstX };
+      } else {
+        const def = machHaus();
+        obj = { def, x: naechstX, wunsch: Math.random() < 0.7, geliefert: false, deko: [], rauch: zufall(0, 1), wPhase: zufall(0, 6) };
+      }
+      boden.push(obj);
+      let luecke = zInt(6, 26);
+      if (spiel && zeit > 15 && Math.random() < Math.min(0.4, 0.15 + zeit / 400)) {
+        luecke = zInt(22, 34);
+        boden.push({ def: { typ: "schneemann", w: 14, h: 19 }, x: naechstX + obj.def.w + rund(luecke / 2) - 7, wurf: zufall(0.6, 1.6) });
+      }
+      naechstX += obj.def.w + luecke;
+    }
+
+    function starten() {
+      Ton.init(); Ton.musikStart();
+      zustand = "spiel"; zuruecksetzen(false);
+      zeigen(null);
+      SpielSDK.spielGestartet();
+    }
+    function ende() {
+      zustand = "ende";
+      const neu = punkte > rekord;
+      if (neu) { rekord = punkte; localStorage.setItem("schlittenflug-rekord", String(rekord)); }
+      document.getElementById("endePunkte").textContent = punkte;
+      document.getElementById("endeNeu").innerHTML = neu ? '<span class="neu">Neuer Rekord!</span>' : "";
+      document.getElementById("endeTitel").textContent = geliefert >= 30 ? "Frohe Weihnacht!" : geliefert >= 12 ? "Gut geflogen!" : "Bruchlandung!";
+      document.getElementById("stGeschenke").textContent = geliefert;
+      document.getElementById("stKombo").textContent = besteKombo;
+      document.getElementById("stWeg").textContent = (weg / 1000).toFixed(1);
+      document.getElementById("endeBest").textContent = rekord;
+      zeigen("ende");
+      SpielSDK.spielVorbei(punkte);
+    }
+
+    /* =========================================================
+       Overlays
+       ========================================================= */
+    const ui = { menu: document.getElementById("menu"), pause: document.getElementById("pause"), ende: document.getElementById("ende") };
+    function zeigen(name) { for (const k in ui) ui[k].hidden = k !== name; }
+    document.getElementById("menuBest").textContent = rekord;
+    document.getElementById("los").onclick = (e) => { e.stopPropagation(); starten(); };
+    document.getElementById("nochmal").onclick = (e) => { e.stopPropagation(); starten(); };
+    document.getElementById("weiter").onclick = (e) => { e.stopPropagation(); pause(false); };
+    document.getElementById("zumMenu").onclick = (e) => { e.stopPropagation(); zumMenu(); };
+    document.getElementById("pauseKnopf").onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); };
+    tonKnopf.onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); Ton.init(); Ton.umschalten(); };
+    for (const el of Object.values(ui)) el.addEventListener("pointerdown", () => { Ton.init(); if (zustand === "menu") Ton.musikStart(); });
+    function pause(an) {
+      if (an && zustand === "spiel") { zustand = "pause"; zeigen("pause"); Ton.musikStop(); }
+      else if (!an && zustand === "pause") { zustand = "spiel"; zeigen(null); Ton.musikStart(); vorher = performance.now(); }
+    }
+    function zumMenu() { zustand = "menu"; zuruecksetzen(true); document.getElementById("menuBest").textContent = rekord; zeigen("menu"); }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+
+    /* =========================================================
+       Eingabe
+       ========================================================= */
+    const tasten = {};
+    let steuerung = "tasten";
+    addEventListener("keydown", (e) => {
+      const k = e.key;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(k)) e.preventDefault();
+      if (k === "m" || k === "M") { Ton.init(); Ton.umschalten(); return; }
+      if (k === "p" || k === "P" || k === "Escape") {
+        if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); else if (zustand === "ende" && k === "Escape") zumMenu();
+        return;
+      }
+      if (zustand === "menu" || zustand === "ende") { if (k === " " || k === "Enter") starten(); return; }
+      if (zustand === "pause") { if (k === " " || k === "Enter") pause(false); return; }
+      if (e.repeat) return;
+      tasten[k.toLowerCase()] = true;
+      if (["arrowup", "arrowdown", "w", "s"].includes(k.toLowerCase())) steuerung = "tasten";
+      if (k === " " || k === "Enter" || k === "x" || k === "X") abwerfen();
+    });
+    addEventListener("keyup", (e) => { tasten[e.key.toLowerCase()] = false; });
+    const spielY = (e) => ((e.clientY * (window.devicePixelRatio || 1)) - oy) / skala;
+    c.addEventListener("pointermove", (e) => {
+      if (zustand !== "spiel") return;
+      if (e.pointerType === "mouse" && e.movementX === 0 && e.movementY === 0) return;
+      steuerung = "zeiger"; team.ziel = spielY(e) - 10;
+    });
+    c.addEventListener("pointerdown", (e) => {
+      Ton.init();
+      if (zustand === "menu") { Ton.musikStart(); return; }
+      if (zustand !== "spiel") return;
+      steuerung = "zeiger"; team.ziel = spielY(e) - 10;
+      abwerfen();
+    });
+
+    /* =========================================================
+       Aktionen
+       ========================================================= */
+    function abwerfen() {
+      if (zustand !== "spiel" || abwurfPause > 0) return;
+      abwurfPause = dreifach > 0 ? 0.28 : 0.32;
+      const n = dreifach > 0 ? 3 : 1;
+      for (let i = 0; i < n; i++) {
+        geschenke.push({ x: team.x + 13 + (i - (n - 1) / 2) * 6, y: team.y + 15, vx: (i - (n - 1) / 2) * 14, vy: 12 + team.vy * 0.25, art: zInt(0, GESCHENKE.length - 1), dreh: 0 });
+      }
+      Ton.abwurf();
+    }
+
+    function teilchen(x, y, n, farben, opt = {}) {
+      for (let i = 0; i < n; i++) {
+        const a = zufall(0, Math.PI * 2), v = zufall(opt.vmin ?? 10, opt.vmax ?? 60);
+        partikel.push({ x, y, vx: Math.cos(a) * v + (opt.vx || 0), vy: Math.sin(a) * v + (opt.vy || 0), leben: zufall(0.4, opt.dauer || 1), max: opt.dauer || 1, f: wahl(farben), gr: opt.gr || (Math.random() < 0.25 ? 2 : 1), schwer: opt.schwer ?? 60, welt: opt.welt ?? true });
+      }
+    }
+    function text(s, x, y, f = "#fff", k = 1) { texte.push({ s, x, y, f, k, leben: 1.2 }); }
+
+    function treffer() {
+      if (unverwundbar > 0 || zustand !== "spiel") return;
+      if (schild > 0) {
+        schild = 0; unverwundbar = 1;
+        teilchen(team.x + 30, team.y + 10, 30, ["#f7cd4f", "#fff3b0", "#ffffff"], { vmax: 90, welt: false });
+        Ton.glocke(880, 0.25); wackeln = 2; text("SCHILD!", team.x + 30, team.y - 8, "#f7cd4f");
+        return;
+      }
+      leben--; unverwundbar = 1.8; wackeln = 5; blitzlicht = 0.2; kombo = 0;
+      teilchen(team.x + 20, team.y + 10, 26, ["#e0333f", "#f6f4ff", "#f7cd4f", "#9a6234"], { vmax: 80, welt: false });
+      Ton.treffer();
+      if (leben <= 0) { zustand = "absturz"; absturzZeit = 0; team.vy = -40; Ton.musikStop(); Ton.ende(); }
+    }
+
+    function geliefertAn(h, gx, gy) {
+      if (h.wunsch && !h.geliefert) {
+        h.geliefert = true; kombo++; besteKombo = Math.max(besteKombo, kombo); geliefert++;
+        const p = 50 * Math.min(kombo, 10);
+        punkte += p;
+        text(`+${p}`, gx, gy - 12, "#f7cd4f");
+        if (kombo > 1) text(`KOMBO x${kombo}`, gx, gy - 20, "#ffffff");
+        teilchen(gx, gy, 24, ["#f7cd4f", "#fff3b0", "#ffffff", "#e0333f"], { vmin: 20, vmax: 70, vy: -30, schwer: 40 });
+        Ton.liefern(kombo);
+      } else {
+        punkte += 10; text("+10", gx, gy - 10, "#c8f0ff");
+        teilchen(gx, gy, 10, ["#f6f4ff", "#c3cff3"], { vmax: 40, vy: -20 });
+        Ton.glocke(784, 0.1);
+      }
+      SpielSDK.punkteAktuell(punkte);
+    }
+
+    /* =========================================================
+       Update
+       ========================================================= */
+    const ueberlappt = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    function teamBoxen() {
+      const y = team.y;
+      return [{ x: team.x + 4, y: y + 3, w: 24, h: 15 }, { x: team.x + 36, y: y + 5, w: 16, h: 9 }, { x: team.x + 56, y: y + 7, w: 17, h: 8 }];
+    }
+    function trifft(box) { return teamBoxen().some((b) => ueberlappt(b, box)); }
+
+    function update(dt) {
+      const spiel = zustand === "spiel", demo = zustand === "menu" || zustand === "ende" || zustand === "absturz";
+      zeit += dt;
+      if (spiel) tempo = 50 + Math.min(70, zeit * 0.9);
+      else if (zustand === "absturz") tempo *= 1 - dt * 0.8;
+      const dx = tempo * dt;
+      welt += dx; if (spiel) weg += dx * 1.6;
+      wackeln = Math.max(0, wackeln - dt * 12); blitzlicht = Math.max(0, blitzlicht - dt);
+      unverwundbar = Math.max(0, unverwundbar - dt); schild = Math.max(0, schild - dt); dreifach = Math.max(0, dreifach - dt);
+      abwurfPause = Math.max(0, abwurfPause - dt);
+
+      // Team steuern
+      team.frame += dt * (8 + tempo / 20);
+      if (spiel) {
+        const hoch = tasten.arrowup || tasten.w, runter = tasten.arrowdown || tasten.s;
+        if (steuerung === "tasten") {
+          const ziel = (runter ? 1 : 0) - (hoch ? 1 : 0);
+          team.vy += (ziel * 120 - team.vy) * Math.min(1, dt * 10);
+        } else {
+          const d = team.ziel - team.y;
+          team.vy += (Math.max(-130, Math.min(130, d * 9)) - team.vy) * Math.min(1, dt * 14);
+        }
+        team.y += team.vy * dt;
+        if (team.y < 10) { team.y = 10; team.vy = Math.max(0, team.vy); }
+        if (team.y > 92) { team.y = 92; team.vy = Math.min(0, team.vy); }
+      } else if (zustand === "absturz") {
+        absturzZeit += dt; team.vy += 160 * dt; team.y += team.vy * dt; team.x += 20 * dt;
+        if (Math.random() < 0.6) partikel.push({ x: team.x + 14, y: team.y + 6, vx: -20 - tempo * 0.5, vy: -10, leben: 0.8, max: 0.8, f: wahl(["#5b6290", "#7c8bc9", "#3a3f66"]), gr: 2, schwer: -15, welt: false });
+        if (team.y > BODEN - 10 && !team.gelandet) {
+          team.gelandet = true; wackeln = 6; Ton.plopp();
+          teilchen(team.x + 30, BODEN - 2, 40, ["#f6f4ff", "#c3cff3", "#e0333f", "#f7cd4f"], { vmax: 100, vy: -40, welt: false });
+        }
+        if (team.y > BODEN - 10) { team.y = BODEN - 10; team.vy = 0; }
+        if (absturzZeit > 1.6) ende();
+      } else {
+        // Demo: sanftes Schweben
+        const ziel = 46 + Math.sin(zeit * 0.7) * 22;
+        team.y += (ziel - team.y) * Math.min(1, dt * 2); team.vy = 0;
+        team.x = 34;
+        // Demo-Abwurf
+        for (const h of boden) if (h.def.typ === "haus" && h.wunsch && !h.geliefert && !h.demoWurf) {
+          const kmitte = h.x + h.def.kx + h.def.kaminW / 2;
+          if (kmitte - (team.x + 16) < 34 && kmitte > team.x + 16) { h.demoWurf = true; geschenke.push({ x: team.x + 13, y: team.y + 15, vx: 0, vy: 12, art: zInt(0, 4), dreh: 0, demo: true }); }
+        }
+      }
+
+      // Boden-Objekte
+      for (const o of boden) o.x -= dx;
+      while (boden.length && boden[0].x + boden[0].def.w < -4) {
+        const o = boden.shift();
+        if (spiel && o.def.typ === "haus" && o.wunsch && !o.geliefert) {
+          if (kombo > 0) text("VERPASST", 26, 40, "#9fb3e0");
+          kombo = 0; Ton.verpasst();
+        }
+      }
+      naechstX -= dx;
+      while (naechstX < W + 20) bodenErzeugen(!spiel);
+
+      // Rauch aus den Kaminen
+      for (const o of boden) {
+        if (o.def.typ !== "haus" || o.x > W || o.x < -40) continue;
+        o.rauch -= dt;
+        if (o.rauch <= 0) {
+          o.rauch = zufall(0.15, 0.35);
+          const herz = o.geliefert && o.herzen === undefined ? (o.herzen = 6) : 0;
+          partikel.push({ x: o.x + o.def.kx + o.def.kaminW / 2 + zufall(-1, 1), y: BODEN - o.def.h + o.def.kTop - 2, vx: -8, vy: -12, leben: 1.6, max: 1.6, f: wahl(["#5b6290", "#7c8bc9", "#6d76a8"]), gr: Math.random() < 0.5 ? 2 : 1, schwer: -4, welt: true, rauch: true });
+          if (o.herzen > 0) o.herzen--;
+        }
+      }
+
+      // Luft: Krähen, Wolken
+      if (spiel) {
+        tKraehe -= dt; tWolke -= dt; tStern -= dt; tExtra -= dt;
+        const schwer = Math.min(1, zeit / 140);
+        if (tKraehe <= 0) {
+          tKraehe = zufall(2.6, 4.4) - schwer * 1.6;
+          const y = zufall(14, 96);
+          if (zeit > 30 && Math.random() < 0.35) {
+            for (let i = 0; i < 3; i++) luft.push({ typ: "kraehe", x: W + 8 + i * 10, y: y + (i === 1 ? -9 : i === 2 ? 9 : 0), basis: y + (i === 1 ? -9 : i === 2 ? 9 : 0), p: zufall(0, 6), v: zufall(28, 45) });
+          } else luft.push({ typ: "kraehe", x: W + 8, y, basis: y, p: zufall(0, 6), v: zufall(25, 55) + schwer * 25, welle: zufall(4, 12) });
+        }
+        if (tWolke <= 0 && zeit > 20) {
+          tWolke = zufall(9, 15) - schwer * 4;
+          luft.push({ typ: "wolke", x: W + 10, y: zufall(4, 18), w: 46, t: zufall(1.2, 2.2), blitz: 0, warn: 0 });
+        }
+        if (tStern <= 0) {
+          tStern = zufall(3.5, 6.5);
+          const y = zufall(20, 85), bogen = zufall(8, 22);
+          for (let i = 0; i < 5; i++) items.push({ typ: "stern", x: W + 6 + i * 13, y: y - Math.sin((i / 4) * Math.PI) * bogen, p: i * 0.6 });
+        }
+        if (tExtra <= 0) {
+          tExtra = zufall(13, 20);
+          const art = leben < 3 && Math.random() < 0.45 ? "herz" : wahl(["glocke", "stange"]);
+          items.push({ typ: art, x: W + 6, y: zufall(20, 85), p: 0 });
+        }
+      }
+      for (const o of luft) {
+        if (o.typ === "kraehe") {
+          o.x -= (tempo + o.v) * dt; o.p += dt * 8; o.y = o.basis + Math.sin(o.p * 0.5) * (o.welle || 3);
+          if (spiel && trifft({ x: o.x + 1, y: o.y + 2, w: 10, h: 4 })) { treffer(); o.weg = true; teilchen(o.x + 6, o.y + 3, 10, ["#1b1428", "#3a2f52"], { vmax: 40 }); }
+        } else if (o.typ === "wolke") {
+          o.x -= tempo * 0.75 * dt; o.t -= dt;
+          if (o.t <= 0.7 && o.t > 0) o.warn = 1;
+          if (o.t <= 0) { o.blitz = 0.3; o.t = zufall(1.8, 2.8); o.warn = 0; Ton.blitz(); blitzlicht = Math.max(blitzlicht, 0.08); o.pfad = blitzPfad(o); }
+          if (o.blitz > 0) {
+            o.blitz -= dt;
+            if (spiel && trifft({ x: o.x + o.w / 2 - 4, y: o.y + 12, w: 8, h: BODEN - o.y - 12 })) treffer();
+          }
+          if (spiel && trifft({ x: o.x + 4, y: o.y + 2, w: o.w - 8, h: 10 })) treffer();
+        }
+      }
+      luft = luft.filter((o) => !o.weg && o.x > -60);
+
+      // Boden-Gefahren
+      for (const o of boden) {
+        if (o.def.typ === "turm" && spiel) {
+          for (const b of o.def.boxen) if (trifft({ x: o.x + b.x, y: BODEN - o.def.h + b.y, w: b.w, h: b.h })) treffer();
+        }
+        if (o.def.typ === "schneemann" && !o.kaputt) {
+          o.wurf -= dt;
+          if (spiel && o.wurf <= 0 && o.x > team.x + 50 && o.x < W - 10) {
+            o.wurf = zufall(2, 3.2) - Math.min(0.8, zeit / 200);
+            const sx = o.x + 2, sy = BODEN - 14, T = zufall(0.9, 1.2), G = 110;
+            const tx = team.x + 30 - tempo * T * 0, ty = team.y + 10;
+            baelle.push({ x: sx, y: sy, vx: (tx - sx) / T + tempo * 0.6, vy: (ty - sy - 0.5 * G * T * T) / T, G });
+            o.arm = 0.25;
+          }
+          o.arm = Math.max(0, (o.arm || 0) - dt);
+        }
+      }
+      for (const b of baelle) {
+        b.vy += b.G * dt; b.x += (b.vx - tempo) * dt; b.y += b.vy * dt;
+        if (spiel && trifft({ x: b.x - 1, y: b.y - 1, w: 3, h: 3 })) { treffer(); b.weg = true; teilchen(b.x, b.y, 10, ["#f6f4ff", "#c3cff3"], { vmax: 40 }); }
+        if (b.y > BODEN) { b.weg = true; teilchen(b.x, BODEN, 5, ["#f6f4ff"], { vmax: 25, vy: -15 }); }
+      }
+      baelle = baelle.filter((b) => !b.weg && b.x > -10);
+
+      // Items
+      for (const it of items) {
+        it.x -= tempo * dt; it.p += dt * 4;
+        const iy = it.y + Math.sin(it.p) * 2;
+        if (spiel && trifft({ x: it.x, y: iy, w: 8, h: 8 })) {
+          it.weg = true;
+          if (it.typ === "stern") { punkte += 5; Ton.stern(); teilchen(it.x + 4, iy + 4, 6, ["#f7cd4f", "#fff3b0"], { vmax: 40 }); }
+          else {
+            Ton.extra();
+            if (it.typ === "glocke") { schild = 9; text("SCHILD", it.x, iy - 6, "#f7cd4f"); }
+            if (it.typ === "stange") { dreifach = 9; text("3 GESCHENKE", it.x, iy - 6, "#ff9ea8"); }
+            if (it.typ === "herz") { leben = Math.min(5, leben + 1); text("+1 LEBEN", it.x, iy - 6, "#ff6b75"); }
+            teilchen(it.x + 4, iy + 4, 18, ["#f7cd4f", "#fff3b0", "#ffffff", "#e0333f"], { vmax: 60 });
+          }
+          SpielSDK.punkteAktuell(punkte);
+        }
+      }
+      items = items.filter((it) => !it.weg && it.x > -12);
+
+      // Geschenke fallen
+      for (const p of geschenke) {
+        const alt = p.y;
+        p.vx -= tempo * 0.55 * dt; p.vy += 240 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.dreh += dt;
+        const mx = p.x + 3.5, unten = p.y + 8;
+        for (const o of boden) {
+          const lx = mx - o.x;
+          if (lx < 0 || lx >= o.def.w) continue;
+          const top = BODEN - o.def.h;
+          if (o.def.typ === "haus") {
+            const d = o.def;
+            if (mx >= o.x + d.kx - 2 && mx <= o.x + d.kx + d.kaminW + 2 && unten >= top + d.kTop && alt + 8 <= top + d.kTop + 5) {
+              p.weg = true;
+              if (p.demo) { o.geliefert = true; teilchen(o.x + d.kx + 3, top + d.kTop, 14, ["#f7cd4f", "#fff3b0", "#ffffff"], { vmax: 50, vy: -25 }); }
+              else geliefertAn(o, o.x + d.kx + d.kaminW / 2, top + d.kTop);
+              break;
+            }
+            if (unten >= top + d.dachY(lx) + 1) {
+              p.weg = true;
+              teilchen(mx, unten, 8, ["#f6f4ff", "#c3cff3"], { vmax: 30, vy: -20 });
+              if (o.deko.length < 4) o.deko.push({ lx: rund(lx - 3), ly: rund(d.dachY(lx) - 5), art: p.art });
+              if (!p.demo) Ton.daneben();
+              break;
+            }
+          } else if (o.def.typ === "turm") {
+            for (const b of o.def.boxen) if (ueberlappt({ x: p.x, y: p.y, w: 7, h: 8 }, { x: o.x + b.x, y: top + b.y, w: b.w, h: b.h })) { p.weg = true; teilchen(mx, unten, 8, ["#f6f4ff"], { vmax: 30 }); Ton.daneben(); }
+          } else if (o.def.typ === "schneemann" && !o.kaputt && unten > BODEN - 18) {
+            o.kaputt = true; p.weg = true;
+            if (!p.demo) { punkte += 30; text("+30", o.x + 7, BODEN - 26, "#c8f0ff"); Ton.plopp(); }
+            teilchen(o.x + 7, BODEN - 10, 30, ["#f6f4ff", "#c3cff3", "#1b1428", "#ff8a2b"], { vmax: 70, vy: -30 });
+          }
+          if (p.weg) break;
+        }
+        if (!p.weg && unten >= BODEN + 3) { p.weg = true; teilchen(mx, BODEN + 2, 6, ["#f6f4ff", "#c3cff3"], { vmax: 25, vy: -15 }); }
+      }
+      geschenke = geschenke.filter((p) => !p.weg && p.x > -10);
+
+      // Funkenspur hinter dem Schlitten
+      if (zustand !== "absturz" && Math.random() < 0.8) {
+        partikel.push({ x: team.x + 1, y: team.y + 17 + zufall(-1, 1), vx: -tempo * 0.4 - 10, vy: zufall(-4, 4), leben: zufall(0.4, 0.9), max: 0.9, f: wahl(["#f7cd4f", "#fff3b0", "#ffffff", "#c8f0ff"]), gr: 1, schwer: 6, welt: false, funkel: true });
+      }
+
+      // Partikel und Texte
+      for (const p of partikel) {
+        p.leben -= dt; p.vy += p.schwer * dt; p.x += p.vx * dt - (p.welt ? dx : 0); p.y += p.vy * dt;
+        if (p.rauch) p.vx -= 3 * dt;
+      }
+      partikel = partikel.filter((p) => p.leben > 0);
+      if (partikel.length > 600) partikel.splice(0, partikel.length - 600);
+      for (const t of texte) { t.leben -= dt; t.y -= 14 * dt; }
+      texte = texte.filter((t) => t.leben > 0);
+
+      // Schnee
+      for (const s of schnee) {
+        s.y += (8 + s.z * 14) * dt; s.x -= (tempo * 0.35 * s.z + 4) * dt + Math.sin(zeit + s.p) * 0.08 * s.z;
+        if (s.y > H) { s.y = -2; s.x = zufall(0, W + 40); }
+        if (s.x < -3) { s.x = W + 2; s.y = zufall(0, H); }
+      }
+
+      // Sternschnuppe
+      if (!sternschnuppe && Math.random() < dt * 0.06) sternschnuppe = { x: zufall(60, 300), y: zufall(4, 40), l: 0 };
+      if (sternschnuppe) { sternschnuppe.l += dt; sternschnuppe.x -= 160 * dt; sternschnuppe.y += 60 * dt; if (sternschnuppe.l > 0.6) sternschnuppe = null; }
+
+      Ton.planen();
+    }
+
+    function blitzPfad(o) {
+      const pts = []; let x = o.x + o.w / 2, y = o.y + 12;
+      while (y < BODEN) { pts.push([x, y]); y += zInt(5, 10); x += zInt(-4, 4); }
+      pts.push([x, BODEN]); return pts.map(([px, py]) => [px - o.x, py]);
+    }
+
+    /* =========================================================
+       Zeichnen
+       ========================================================= */
+    function linie(x0, y0, x1, y1, f) {
+      x0 = rund(x0); y0 = rund(y0); x1 = rund(x1); y1 = rund(y1);
+      const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+      let err = dx + dy; g.fillStyle = f;
+      for (let i = 0; i < 400; i++) {
+        g.fillRect(x0, y0, 1, 1);
+        if (x0 === x1 && y0 === y1) break;
+        const e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; }
+      }
+    }
+    function kachel(bild, versatz, y) {
+      const w = bild.width, o = -(((versatz % w) + w) % w);
+      g.drawImage(bild, rund(o), y); g.drawImage(bild, rund(o) + w, y);
+    }
+
+    function zeichneHimmel() {
+      g.drawImage(HIMMEL, 0, 0);
+      // Polarlicht
+      const farben = ["#2fd99a", "#3fe0b8", "#5ae6d4"];
+      for (let xx = 0; xx < W; xx += 2) {
+        const wx = xx + welt * 0.04;
+        const mitte = 36 + Math.sin(wx * 0.018 + zeit * 0.25) * 10 + Math.sin(wx * 0.047 - zeit * 0.4) * 5;
+        const staerke = 0.5 + 0.5 * Math.sin(wx * 0.011 + zeit * 0.3);
+        const hoch = 10 + staerke * 22;
+        for (let s = 0; s < 3; s++) {
+          g.globalAlpha = (0.05 + staerke * 0.07) * (1 - s * 0.3);
+          g.fillStyle = farben[s];
+          g.fillRect(xx, rund(mitte - hoch * (s + 1) / 3), 2, rund(hoch * (s + 1) / 3) + 2);
+        }
+      }
+      g.globalAlpha = 1;
+      // Sterne
+      for (const s of STERNE) {
+        const hell = 0.5 + 0.5 * Math.sin(zeit * s.s + s.p);
+        if (hell < 0.2) continue;
+        g.globalAlpha = 0.35 + hell * 0.65; g.fillStyle = s.f;
+        g.fillRect(s.x, s.y, 1, 1);
+        if (s.gross && hell > 0.75) { g.globalAlpha = 0.5; g.fillRect(s.x - 1, s.y, 3, 1); g.fillRect(s.x, s.y - 1, 1, 3); }
+      }
+      g.globalAlpha = 1;
+      if (sternschnuppe) {
+        const s = sternschnuppe;
+        for (let i = 0; i < 10; i++) { g.globalAlpha = (1 - i / 10) * (1 - s.l / 0.6); g.fillStyle = "#fff"; g.fillRect(rund(s.x + i * 2.6), rund(s.y - i), 1, 1); }
+        g.globalAlpha = 1;
+      }
+      g.drawImage(MOND, 262 - 20, 30 - 20);
+    }
+
+    function zeichneHaus(o) {
+      const d = o.def, x = rund(o.x), top = BODEN - d.h;
+      // warmes Licht auf dem Schnee
+      g.fillStyle = "#f2d9a0";
+      for (const fx of d.fenster) for (let i = -4; i <= 4; i++) if ((i + rund(o.x)) % 2 === 0 && Math.abs(i) < 4) g.fillRect(x + fx + i, BODEN + 1 + (Math.abs(i) > 2 ? 1 : 0), 1, 1);
+      g.drawImage(d.cv, x, top);
+      // Geschenke, die auf dem Dach liegen
+      for (const dk of o.deko) g.drawImage(GESCHENKE[dk.art], x + dk.lx, top + dk.ly);
+      // Lichterkette
+      const farben = ["#e0333f", "#f7cd4f", "#2fd99a", "#4a9bff"];
+      d.lichter.forEach((l, i) => {
+        const an = Math.floor(zeit * 3 + i * 0.5) % 4 !== i % 4;
+        g.fillStyle = "#1b1428"; g.fillRect(x + l.x, top + l.y - 1, 1, 1);
+        g.fillStyle = an ? farben[i % 4] : "#3a2f52"; g.fillRect(x + l.x, top + l.y, 1, 1);
+      });
+      // Wunschstern
+      if (o.wunsch && !o.geliefert) {
+        const bob = rund(Math.sin(zeit * 3 + o.wPhase) * 1.5);
+        const sx = x + d.kx + rund(d.kaminW / 2) - 2, sy = top + d.kTop - 11 + bob;
+        if (Math.sin(zeit * 6 + o.wPhase) > -0.2) {
+          g.globalAlpha = 0.35; g.fillStyle = "#f7cd4f"; g.fillRect(sx - 1, sy + 2, 7, 1); g.fillRect(sx + 2, sy - 1, 1, 7); g.globalAlpha = 1;
+        }
+        g.drawImage(WUNSCH, sx, sy);
+      }
+      if (o.geliefert && o.herzen > 0) {
+        // kleines Herz über dem Kamin
+        g.fillStyle = "#ff6b75";
+        const hx = x + d.kx + 2, hy = top + d.kTop - 8 - rund((6 - o.herzen) * 1.5);
+        g.fillRect(hx, hy, 1, 1); g.fillRect(hx + 2, hy, 1, 1); g.fillRect(hx, hy + 1, 3, 1); g.fillRect(hx + 1, hy + 2, 1, 1);
+      }
+    }
+
+    function zeichneSchneemann(o) {
+      if (o.kaputt) return;
+      const x = rund(o.x), y = BODEN - 19 + 1;
+      g.drawImage(SCHNEEMANN, x, y);
+      if (o.arm > 0) { g.fillStyle = "#f6f4ff"; g.fillRect(x - 1, y + 6, 3, 3); }
+    }
+
+    function zeichneWolke(o) {
+      const x = rund(o.x), y = rund(o.y);
+      if (o.blitz > 0 && o.pfad) {
+        for (let i = 0; i < o.pfad.length - 1; i++) {
+          const [ax, ay] = o.pfad[i], [bx, by] = o.pfad[i + 1];
+          linie(x + ax + 1, ay, x + bx + 1, by, "#7aa8ff");
+          linie(x + ax, ay, x + bx, by, o.blitz > 0.15 ? "#ffffff" : "#fff3b0");
+        }
+      }
+      const blink = o.warn && Math.floor(zeit * 14) % 2 === 0;
+      const dunkel = o.blitz > 0 ? "#9fb3e0" : blink ? "#5b6290" : "#2b2f52", hell = o.blitz > 0 ? "#ffffff" : blink ? "#7c8bc9" : "#3f4570";
+      const kreise = [[8, 8, 7], [18, 5, 8], [29, 6, 8], [38, 9, 6], [22, 10, 9]];
+      g.fillStyle = "#1b1428";
+      for (const [cx, cy, r] of kreise) for (let yy = -r - 1; yy <= r + 1; yy++) { const half = rund(Math.sqrt(Math.max(0, (r + 1) * (r + 1) - yy * yy))); g.fillRect(x + cx - half, y + cy + yy, half * 2, 1); }
+      g.fillStyle = dunkel;
+      for (const [cx, cy, r] of kreise) for (let yy = -r; yy <= r; yy++) { const half = rund(Math.sqrt(Math.max(0, r * r - yy * yy))); g.fillRect(x + cx - half, y + cy + yy, half * 2, 1); }
+      g.fillStyle = hell;
+      for (const [cx, cy, r] of kreise) for (let yy = -r; yy <= -r + 2; yy++) { const half = rund(Math.sqrt(Math.max(0, r * r - yy * yy)) * 0.7); g.fillRect(x + cx - half - 1, y + cy + yy, half * 2, 1); }
+      g.fillStyle = "#1b1428"; g.fillRect(x + 1, y + 16, o.w - 4, 2);
+    }
+
+    function zeichneTeam() {
+      if (unverwundbar > 0 && zustand === "spiel" && Math.floor(zeit * 16) % 2 === 0) return;
+      const x = rund(team.x), y = rund(team.y);
+      const f = Math.floor(team.frame) % 3, f2 = (Math.floor(team.frame) + 1) % 3;
+      const bob1 = rund(Math.sin(team.frame * 0.9) * 1), bob2 = rund(Math.sin(team.frame * 0.9 + 1.6) * 1);
+      const ry1 = y + 1 + bob1, ry2 = y + 2 + bob2;
+      // Zügel
+      linie(x + 29, y + 11, x + 38, ry1 + 9, "#b9822b");
+      linie(x + 50, ry1 + 9, x + 57, ry2 + 9, "#b9822b");
+      linie(x + 29, y + 12, x + 38, ry1 + 10, "#f7cd4f");
+      g.drawImage(RENTIER[f], x + 33, ry1);
+      g.drawImage(RUDOLF[f2], x + 52, ry2);
+      // Leuchtende Nase
+      if (Math.sin(zeit * 5) > -0.3) {
+        g.globalAlpha = 0.35; g.fillStyle = "#ff6b75"; g.fillRect(x + 52 + 20, ry2 + 5, 4, 3); g.fillRect(x + 52 + 21, ry2 + 4, 2, 5); g.globalAlpha = 1;
+      }
+      g.drawImage(SCHLITTEN, x, y);
+      // Schild
+      if (schild > 0 && (schild > 2 || Math.floor(zeit * 8) % 2 === 0)) {
+        g.globalAlpha = 0.55;
+        for (let a = 0; a < 64; a++) {
+          const w = (a / 64) * Math.PI * 2 + zeit * 2;
+          const px = x + 38 + Math.cos(w) * 42, py = y + 10 + Math.sin(w) * 16;
+          g.fillStyle = a % 4 === 0 ? "#ffffff" : "#f7cd4f"; g.fillRect(rund(px), rund(py), 1, 1);
+        }
+        g.globalAlpha = 1;
+      }
+    }
+
+    function zeichneHUD() {
+      if (zustand !== "spiel" && zustand !== "absturz" && zustand !== "pause") {
+        // Titel-Laufschrift im Demo
+        return;
+      }
+      for (let i = 0; i < Math.max(3, leben); i++) g.drawImage(i < leben ? HERZ : HERZ_LEER, 4 + i * 9, 4);
+      schrift(String(punkte).padStart(6, "0"), W - 4, 4, "#f7cd4f", 1, "rechts");
+      if (kombo > 1) schrift(`KOMBO x${kombo}`, W - 4, 12, Math.floor(zeit * 6) % 2 ? "#ffffff" : "#ff9ea8", 1, "rechts");
+      schrift(`${(weg / 1000).toFixed(1)} KM`, W / 2, 4, "#9fb3e0", 1, "mitte");
+      let iy = 14;
+      const balken = (bild, rest, farbe) => {
+        g.drawImage(bild, 4, iy);
+        g.fillStyle = "#1b1428"; g.fillRect(14, iy + 3, 32, 3);
+        g.fillStyle = farbe; g.fillRect(15, iy + 4, rund(30 * rest / 9), 1);
+        iy += 10;
+      };
+      if (schild > 0) balken(GLOCKE, schild, "#f7cd4f");
+      if (dreifach > 0) balken(STANGE, dreifach, "#ff6b75");
+    }
+
+    function zeichnen() {
+      zeichneHimmel();
+      kachel(BERGE, welt * 0.1, 70);
+      // ferne Schneeflocken
+      for (const s of schnee) if (s.z < 0.8) { g.globalAlpha = 0.45; g.fillStyle = "#c8d4f6"; g.fillRect(rund(s.x), rund(s.y), 1, 1); }
+      g.globalAlpha = 1;
+      kachel(HUEGEL, welt * 0.32, 112);
+      for (const o of luft) if (o.typ === "wolke") zeichneWolke(o);
+      kachel(BODEN_BILD, welt, BODEN - 4);
+      for (const o of boden) {
+        if (o.x > W || o.x + o.def.w < 0) continue;
+        if (o.def.typ === "haus") zeichneHaus(o);
+        else if (o.def.typ === "turm") g.drawImage(o.def.cv, rund(o.x), BODEN - o.def.h);
+        else zeichneSchneemann(o);
+      }
+      // Rauch hinter allem anderen in der Luft
+      for (const p of partikel) if (p.rauch) { g.globalAlpha = Math.max(0, p.leben / p.max) * 0.7; g.fillStyle = p.f; g.fillRect(rund(p.x), rund(p.y), p.gr, p.gr); }
+      g.globalAlpha = 1;
+      for (const it of items) {
+        const bild = it.typ === "stern" ? STERN : it.typ === "glocke" ? GLOCKE : it.typ === "stange" ? STANGE : HERZ;
+        const iy = rund(it.y + Math.sin(it.p) * 2);
+        if (it.typ !== "stern") { g.globalAlpha = 0.3 + 0.2 * Math.sin(zeit * 6); g.fillStyle = "#fff3b0"; g.fillRect(rund(it.x) - 2, iy - 2, 12, 12); g.globalAlpha = 1; }
+        g.drawImage(bild, rund(it.x), iy);
+      }
+      for (const o of luft) if (o.typ === "kraehe") g.drawImage(KRAEHE[Math.floor(o.p) % 2], rund(o.x), rund(o.y));
+      for (const b of baelle) { g.fillStyle = "#1b1428"; g.fillRect(rund(b.x) - 1, rund(b.y) - 2, 3, 5); g.fillRect(rund(b.x) - 2, rund(b.y) - 1, 5, 3); g.fillStyle = "#f6f4ff"; g.fillRect(rund(b.x) - 1, rund(b.y) - 1, 3, 3); }
+      for (const p of geschenke) g.drawImage(GESCHENKE[p.art], rund(p.x), rund(p.y));
+      zeichneTeam();
+      for (const p of partikel) {
+        if (p.rauch) continue;
+        const a = Math.max(0, p.leben / p.max);
+        if (p.funkel && Math.random() < 0.3) continue;
+        g.globalAlpha = Math.min(1, a * 1.5); g.fillStyle = p.f; g.fillRect(rund(p.x), rund(p.y), p.gr, p.gr);
+      }
+      g.globalAlpha = 1;
+      // nahe Schneeflocken
+      for (const s of schnee) if (s.z >= 0.8) { g.fillStyle = s.z > 1.4 ? "#ffffff" : "#e2e8ff"; const gr = s.z > 1.45 ? 2 : 1; g.fillRect(rund(s.x), rund(s.y), gr, gr); }
+      for (const t of texte) { g.globalAlpha = Math.min(1, t.leben * 2); schrift(t.s, t.x, t.y, t.f, t.k, "mitte"); }
+      g.globalAlpha = 1;
+      zeichneHUD();
+      if (blitzlicht > 0) { g.globalAlpha = blitzlicht * 2.5; g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+
+      // Auf den Bildschirm
+      ctx.fillStyle = "#070920"; ctx.fillRect(0, 0, c.width, c.height);
+      const sx = wackeln > 0 ? rund(zufall(-wackeln, wackeln)) * skala * 0.5 : 0, sy = wackeln > 0 ? rund(zufall(-wackeln, wackeln)) * skala * 0.5 : 0;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(buf, ox + sx, oy + sy, W * skala, H * skala);
+    }
+
+    /* =========================================================
+       Schleife
+       ========================================================= */
+    let vorher = performance.now();
+    function schleife(jetzt) {
+      const dt = Math.max(0, Math.min(0.05, (jetzt - vorher) / 1000)); vorher = jetzt;
+      if (zustand !== "pause") update(dt);
+      zeichnen();
+      requestAnimationFrame(schleife);
+    }
+    zuruecksetzen(true);
+    requestAnimationFrame(schleife);
+  })();
+  </script>
+</body>
+</html>

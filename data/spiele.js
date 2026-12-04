@@ -9,6 +9,7 @@
   In Phase 3 kommt diese Liste aus dem Backend (z.B. GET /api/spiele).
 */
 window.KATEGORIEN = [
+  { id: "weihnachten", name: "Weihnachten" },
   { id: "action", name: "Action" },
   { id: "arcade", name: "Arcade" },
   { id: "geschick", name: "Geschick" },
@@ -18,6 +19,50 @@ window.KATEGORIEN = [
 ];
 
 window.SPIELE = [
+  {
+    id: "schlittenflug",
+    titel: "Schlittenflug",
+    beschreibung: "Heiligabend im Pixel-Look: Flieg den Schlitten über das verschneite Dorf und wirf die Geschenke genau in die Kamine. Häuser mit Stern warten auf dich! Weich Krähen, Schneebällen, Uhrtürmen und Blitzen aus. Mit 8-Bit-Weihnachtsmusik.",
+    steuerung: "Pfeiltasten hoch/runter oder Maus/Finger zum Fliegen. Leertaste, Klick oder Tippen = Geschenk abwerfen. P = Pause, M = Ton.",
+    kategorien: ["weihnachten", "arcade", "geschick"],
+    thumbnail: "thumbs/schlittenflug.png",
+    url: "games/schlittenflug/index.html",
+    farbe: "#e0333f",
+    neu: true
+  },
+  {
+    id: "neon-brecher",
+    titel: "Neon-Brecher",
+    beschreibung: "Zertrümmere leuchtende Blöcke in einer Synthwave-Welt. Fang Extras wie Multiball, Laser und Feuerball und kämpf dich durch immer schwierigere Level.",
+    steuerung: "Maus, Finger oder Pfeiltasten. Klick oder Leertaste startet den Ball (und feuert den Laser). P = Pause.",
+    kategorien: ["arcade", "geschick", "klassiker"],
+    thumbnail: "thumbs/neon-brecher.svg",
+    url: "games/neon-brecher/index.html",
+    farbe: "#ff3df2",
+    neu: true
+  },
+  {
+    id: "puck-duell",
+    titel: "Puck-Duell",
+    beschreibung: "Air-Hockey auf Eis: Spiel gegen den Computer in drei Stärken oder zu zweit an einem Gerät. Wer zuerst 7 Tore schiesst, gewinnt.",
+    steuerung: "1 Spieler: Maus, Finger oder WASD. 2 Spieler: Blau mit WASD, Rot mit den Pfeiltasten. Auf dem Tablet können beide gleichzeitig tippen.",
+    kategorien: ["zwei-spieler", "action", "geschick"],
+    thumbnail: "thumbs/puck-duell.svg",
+    url: "games/puck-duell/index.html",
+    farbe: "#39a7ff",
+    neu: true
+  },
+  {
+    id: "juwelenfieber",
+    titel: "Juwelenfieber",
+    beschreibung: "Tausche funkelnde Juwelen und bilde Reihen aus drei oder mehr. Baue Streifen, Bomben und Regenbogen-Juwelen für riesige Kettenreaktionen. Du hast 90 Sekunden!",
+    steuerung: "Juwel anklicken und mit dem Nachbarn tauschen oder einfach in die Richtung wischen. P = Pause.",
+    kategorien: ["puzzle"],
+    thumbnail: "thumbs/juwelenfieber.png",
+    url: "games/juwelenfieber/index.html",
+    farbe: "#ffa23a",
+    neu: true
+  },
   {
     id: "snake",
     titel: "Snake",
