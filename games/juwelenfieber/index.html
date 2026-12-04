@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Juwelenfieber</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #1a0b2e; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Fredoka", system-ui, sans-serif; color: #fff; }
+    canvas { display: block; width: 100%; height: 100%; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .ui { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(20, 6, 40, .7); backdrop-filter: blur(5px); overflow: auto; }
+    .ui[hidden] { display: none; }
+    .panel { width: min(460px, 100%); padding: 28px 24px; border-radius: 32px; text-align: center; background: linear-gradient(180deg, #4a1f7a, #2a1048); border: 2px solid rgba(255, 255, 255, .15); box-shadow: 0 30px 80px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .15); animation: rein .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+    @keyframes rein { from { opacity: 0; transform: scale(.85) rotate(-2deg); } }
+    h1 { margin: 0; font-size: clamp(42px, 9vw, 62px); font-weight: 700; line-height: 1; background: linear-gradient(180deg, #fff6a8, #ffb13b 55%, #ff6a3d); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #7a2a10) drop-shadow(0 10px 20px rgba(255, 150, 60, .35)); }
+    .unter { margin: 12px 0 18px; color: #d9c3ff; font-size: 16px; font-weight: 500; line-height: 1.4; }
+    .steine { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; }
+    .steine canvas { width: 40px; height: 40px; }
+    .btn { min-width: 210px; height: 58px; padding: 0 30px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #ffd65a, #ff9f1c); color: #4a2000; font-weight: 700; font-size: 21px; box-shadow: 0 6px 0 #c46a00, 0 14px 30px rgba(255, 160, 30, .35); transition: transform .12s; }
+    .btn:hover { transform: translateY(-2px) scale(1.03); }
+    .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c46a00; }
+    .btn.lila { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+    .reihe { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 18px; }
+    .info { margin-top: 18px; color: #c6aef0; font-size: 15px; }
+    .info b { color: #ffd65a; }
+    .tipp { margin-top: 12px; color: #a88ad8; font-size: 13.5px; line-height: 1.5; }
+    .gross { font-size: clamp(60px, 14vw, 92px); font-weight: 700; line-height: 1; margin: 10px 0; color: #ffd65a; text-shadow: 0 5px 0 #b35a00; }
+    .neu { display: inline-block; padding: 6px 16px; border-radius: 999px; background: #ff4fa3; font-weight: 700; animation: hops .7s ease-in-out infinite alternate; }
+    @keyframes hops { to { transform: translateY(-4px) scale(1.05); } }
+    .stats { display: flex; justify-content: center; gap: 26px; margin-top: 14px; color: #c6aef0; font-size: 14px; }
+    .stats b { display: block; color: #fff; font-size: 24px; }
+    @media (max-height: 460px) { .unter, .steine, .tipp { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="ui" id="menu">
+    <div class="panel">
+      <h1>Juwelen&shy;fieber</h1>
+      <p class="unter">Tausche Juwelen, bilde Reihen aus 3 oder mehr.<br>90 Sekunden. Wie viele Punkte schaffst du?</p>
+      <div class="steine" id="steine"></div>
+      <button class="btn" id="los">Los geht's!</button>
+      <div class="info">Rekord: <b id="menuBest">0</b></div>
+      <p class="tipp">4 in einer Reihe = Streifen · L oder T = Bombe · 5 in einer Reihe = Regenbogen</p>
+    </div>
+  </div>
+
+  <div class="ui" id="pause" hidden>
+    <div class="panel">
+      <h1>Pause</h1>
+      <div class="reihe"><button class="btn" id="weiter">Weiter</button><button class="btn lila" id="menuKnopf">Menü</button></div>
+    </div>
+  </div>
+
+  <div class="ui" id="ende" hidden>
+    <div class="panel">
+      <div style="font-size:24px;font-weight:700;color:#d9c3ff">Zeit ist um!</div>
+      <div class="gross" id="endePunkte">0</div>
+      <div id="endeNeu"></div>
+      <div class="stats"><span><b id="stSteine">0</b>Juwelen</span><span><b id="stKombo">0</b>Beste Kette</span><span><b id="stBest">0</b>Rekord</span></div>
+      <div class="reihe"><button class="btn" id="nochmal">Nochmal</button><button class="btn lila" id="menuKnopf2">Menü</button></div>
+    </div>
+  </div>
+
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const N = 8, ARTEN = 6, SPIELZEIT = 90;
+    const c = document.getElementById("c"), x = c.getContext("2d");
+    const $ = (id) => document.getElementById(id);
+    const zufall = (a, b) => a + Math.random() * (b - a);
+    let dpr = 1, vw = 0, vh = 0, zelle = 60, bx = 0, by = 0, hudY = 0, querformat = false;
+
+    /* ---------- Juwelen-Grafiken (vorberechnet) ---------- */
+    const FARBEN = [
+      ["#ff5a7a", "#c3123c", "#ffd0da"], // Rubin
+      ["#ffa23a", "#d35a00", "#ffe2b8"], // Bernstein
+      ["#ffe14a", "#c9a000", "#fffbd0"], // Topas
+      ["#3fe08a", "#0f8a4a", "#cfffe3"], // Smaragd
+      ["#45b4ff", "#1259c9", "#d3edff"], // Saphir
+      ["#c77bff", "#6a1fc9", "#f0dcff"]  // Amethyst
+    ];
+    function form(t, r) {
+      const p = new Path2D();
+      const poly = (n, rot, rr = r) => { for (let i = 0; i < n; i++) { const a = rot + (i / n) * Math.PI * 2; i ? p.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : p.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } p.closePath(); };
+      if (t === 0) poly(6, Math.PI / 6);                                        // Sechseck
+      else if (t === 1) { p.roundRect(-r * 0.82, -r * 0.82, r * 1.64, r * 1.64, r * 0.25); } // Quadrat
+      else if (t === 2) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, rr = i % 2 ? r * 0.5 : r * 1.02; i ? p.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : p.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } p.closePath(); } // Stern
+      else if (t === 3) poly(8, Math.PI / 8, r * 0.95);                          // Achteck
+      else if (t === 4) { p.moveTo(0, -r); p.lineTo(r * 0.85, 0); p.lineTo(0, r); p.lineTo(-r * 0.85, 0); p.closePath(); } // Raute
+      else p.arc(0, 0, r * 0.9, 0, Math.PI * 2);                                 // Kugel
+      return p;
+    }
+    let BILDER = [];
+    function bilderMachen(gr) {
+      const s = Math.ceil(gr * dpr);
+      BILDER = FARBEN.map((f, t) => {
+        const cv = document.createElement("canvas"); cv.width = cv.height = s;
+        const g = cv.getContext("2d"); g.scale(s / 100, s / 100); g.translate(50, 50);
+        const r = 40, p = form(t, r);
+        g.save(); g.translate(0, 4); g.fillStyle = "rgba(0,0,0,.35)"; g.fill(p); g.restore();
+        const gr1 = g.createRadialGradient(-12, -16, 2, 0, 0, r * 1.2);
+        gr1.addColorStop(0, f[2]); gr1.addColorStop(0.35, f[0]); gr1.addColorStop(1, f[1]);
+        g.fillStyle = gr1; g.fill(p);
+        // Facetten
+        g.save(); g.clip(p);
+        g.fillStyle = "rgba(255,255,255,.18)";
+        g.beginPath(); g.moveTo(-r, -r); g.lineTo(r * 0.2, -r); g.lineTo(-r * 0.2, -r * 0.1); g.lineTo(-r, r * 0.2); g.fill();
+        g.fillStyle = "rgba(0,0,0,.15)";
+        g.beginPath(); g.moveTo(r, r); g.lineTo(-r * 0.1, r); g.lineTo(r * 0.25, r * 0.15); g.lineTo(r, -r * 0.1); g.fill();
+        const inner = form(t, r * 0.5);
+        g.fillStyle = "rgba(255,255,255,.22)"; g.fill(inner);
+        g.restore();
+        g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,.5)"; g.stroke(p);
+        g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(-r * 0.32, -r * 0.4, r * 0.16, r * 0.09, -0.6, 0, Math.PI * 2); g.fill();
+        return cv;
+      });
+      // Regenbogen-Juwel
+      const cv = document.createElement("canvas"); cv.width = cv.height = s;
+      const g = cv.getContext("2d"); g.scale(s / 100, s / 100); g.translate(50, 50);
+      const kg = g.createConicGradient ? g.createConicGradient(0, 0, 0) : null;
+      if (kg) { ["#ff5a7a", "#ffa23a", "#ffe14a", "#3fe08a", "#45b4ff", "#c77bff", "#ff5a7a"].forEach((f, i) => kg.addColorStop(i / 6, f)); g.fillStyle = kg; } else g.fillStyle = "#fff";
+      g.beginPath(); g.arc(0, 0, 38, 0, 7); g.fill();
+      const rg = g.createRadialGradient(-10, -12, 2, 0, 0, 38); rg.addColorStop(0, "rgba(255,255,255,.95)"); rg.addColorStop(0.5, "rgba(255,255,255,.2)"); rg.addColorStop(1, "rgba(0,0,0,.25)");
+      g.fillStyle = rg; g.fill(); g.lineWidth = 3; g.strokeStyle = "#fff"; g.stroke();
+      BILDER.push(cv);
+    }
+
+    function groesse() {
+      dpr = window.devicePixelRatio || 1; vw = innerWidth; vh = innerHeight;
+      c.width = vw * dpr; c.height = vh * dpr;
+      querformat = vw > vh * 1.15;
+      if (querformat) {
+        const brett = Math.min(vh - 48, vw - 260, 720);
+        zelle = Math.floor(brett / N);
+        const gesamt = zelle * N + 230;
+        bx = Math.round((vw - gesamt) / 2 + 230); by = Math.round((vh - zelle * N) / 2);
+      } else {
+        const brett = Math.min(vw - 24, vh - 130, 640);
+        zelle = Math.floor(brett / N);
+        bx = Math.round((vw - zelle * N) / 2); by = Math.round(Math.max(110, (vh - zelle * N) / 2 + 40));
+      }
+      bilderMachen(zelle);
+    }
+    addEventListener("resize", groesse); groesse();
+
+    // Juwelen im Menü
+    for (let t = 0; t < 7; t++) { const cv = document.createElement("canvas"); cv.width = cv.height = 80; const g = cv.getContext("2d"); g.drawImage(BILDER[t], 0, 0, 80, 80); $("steine").appendChild(cv); }
+
+    /* ---------- Ton ---------- */
+    const Ton = {
+      ac: null,
+      init() { if (this.ac) { this.ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this.ac = new AC(); this.out = this.ac.createGain(); this.out.gain.value = 0.35; this.out.connect(this.ac.destination); },
+      ton(f, d, typ = "sine", v = 0.2, wann = 0, bis) { if (!this.ac || zustand !== "spiel") return; const t = this.ac.currentTime + wann, o = this.ac.createOscillator(), gn = this.ac.createGain(); o.type = typ; o.frequency.setValueAtTime(f, t); if (bis) o.frequency.exponentialRampToValueAtTime(bis, t + d); gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(v, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(gn); gn.connect(this.out); o.start(t); o.stop(t + d + 0.02); },
+      tausch() { this.ton(500, 0.1, "sine", 0.12, 0, 700); },
+      falsch() { this.ton(220, 0.12, "triangle", 0.2); this.ton(180, 0.15, "triangle", 0.2, 0.1); },
+      match(kette) { const basis = [523, 587, 659, 698, 784, 880, 988, 1046, 1175, 1318][Math.min(kette, 9)]; this.ton(basis, 0.25, "sine", 0.18); this.ton(basis * 1.5, 0.25, "sine", 0.08, 0.04); this.ton(basis * 2, 0.15, "triangle", 0.05, 0.02); },
+      spezial() { this.ton(180, 0.4, "sawtooth", 0.12, 0, 900); [1046, 1318, 1568].forEach((f, i) => this.ton(f, 0.2, "sine", 0.1, 0.05 + i * 0.05)); },
+      boom() { this.ton(120, 0.5, "sine", 0.4, 0, 40); this.ton(80, 0.4, "square", 0.08, 0, 30); },
+      tick() { this.ton(1200, 0.04, "square", 0.05); }
+    };
+
+    /* ---------- Spielfeld ---------- */
+    let feld = [], zustand = "menu", phase = "bereit", phasenZeit = 0;
+    let punkte = 0, zeitRest = SPIELZEIT, kette = 0, besteKette = 0, geloest = 0, wahlZelle = null, ruhe = 0, tipp = null;
+    let rekord = Number(localStorage.getItem("juwelenfieber-rekord")) || 0;
+    let teilchen = [], texte = [], wellen = [], strahlen = [], wackeln = 0, letzterTausch = null, zeitAnim = 0, tickSek = 99;
+    let id = 0;
+    const neu = (t, r, c0, vonOben = 0) => ({ t, s: null, px: c0, py: r - vonOben, vy: 0, sk: 1, weg: false, id: id++, blitz: 0 });
+
+    function feldFuellen() {
+      feld = [];
+      for (let r = 0; r < N; r++) {
+        feld.push([]);
+        for (let c0 = 0; c0 < N; c0++) {
+          let t;
+          do { t = Math.floor(Math.random() * ARTEN); }
+          while ((c0 >= 2 && feld[r][c0 - 1].t === t && feld[r][c0 - 2].t === t) || (r >= 2 && feld[r - 1][c0].t === t && feld[r - 2][c0].t === t));
+          feld[r].push(neu(t, r, c0, N + 2 - r * 0.3));
+        }
+      }
+      if (!zugMoeglich()) feldFuellen();
+    }
+
+    const art = (r, c0) => (r >= 0 && r < N && c0 >= 0 && c0 < N && feld[r][c0] && feld[r][c0].s !== "regen") ? feld[r][c0].t : -1;
+    function findeReihen() {
+      const reihen = [];
+      for (let r = 0; r < N; r++) for (let c0 = 0; c0 < N;) {
+        const t = art(r, c0); let e = c0 + 1;
+        while (t >= 0 && art(r, e) === t) e++;
+        if (t >= 0 && e - c0 >= 3) reihen.push({ zellen: Array.from({ length: e - c0 }, (_, i) => [r, c0 + i]), dir: "h" });
+        c0 = e;
+      }
+      for (let c0 = 0; c0 < N; c0++) for (let r = 0; r < N;) {
+        const t = art(r, c0); let e = r + 1;
+        while (t >= 0 && art(e, c0) === t) e++;
+        if (t >= 0 && e - r >= 3) reihen.push({ zellen: Array.from({ length: e - r }, (_, i) => [r + i, c0]), dir: "v" });
+        r = e;
+      }
+      return reihen;
+    }
+    function tauschen(a, b) { const t = feld[a[0]][a[1]]; feld[a[0]][a[1]] = feld[b[0]][b[1]]; feld[b[0]][b[1]] = t; }
+    function zugMoeglich(finden) {
+      for (let r = 0; r < N; r++) for (let c0 = 0; c0 < N; c0++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const r2 = r + dr, c2 = c0 + dc; if (r2 >= N || c2 >= N) continue;
+        if (feld[r][c0].s === "regen" || feld[r2][c2].s === "regen") return finden ? [[r, c0], [r2, c2]] : true;
+        tauschen([r, c0], [r2, c2]);
+        const ok = findeReihen().length > 0;
+        tauschen([r, c0], [r2, c2]);
+        if (ok) return finden ? [[r, c0], [r2, c2]] : true;
+      }
+      return false;
+    }
+
+    /* ---------- Spielablauf ---------- */
+    function starten() {
+      Ton.init(); punkte = 0; zeitRest = SPIELZEIT; kette = 0; besteKette = 0; geloest = 0; wahlZelle = null; tipp = null; ruhe = 0;
+      teilchen = []; texte = []; wellen = []; strahlen = []; tickSek = 99;
+      feldFuellen(); phase = "fallen"; zustand = "spiel"; zeigen(null);
+      SpielSDK.spielGestartet();
+    }
+    function ende() {
+      zustand = "ende";
+      const istNeu = punkte > rekord;
+      if (istNeu) { rekord = punkte; localStorage.setItem("juwelenfieber-rekord", rekord); }
+      $("endePunkte").textContent = punkte.toLocaleString("de-CH"); $("stSteine").textContent = geloest; $("stKombo").textContent = besteKette; $("stBest").textContent = rekord.toLocaleString("de-CH");
+      $("endeNeu").innerHTML = istNeu ? '<span class="neu">Neuer Rekord!</span>' : "";
+      zeigen("ende"); SpielSDK.spielVorbei(punkte);
+    }
+    const ui = { menu: $("menu"), pause: $("pause"), ende: $("ende") };
+    function zeigen(n) { for (const k in ui) ui[k].hidden = k !== n; }
+    function menuZeigen() { zustand = "menu"; $("menuBest").textContent = rekord.toLocaleString("de-CH"); zeigen("menu"); feldFuellen(); phase = "fallen"; }
+    function pause(an) { if (an && zustand === "spiel") { zustand = "pause"; zeigen("pause"); } else if (!an && zustand === "pause") { zustand = "spiel"; zeigen(null); } }
+    $("los").onclick = starten; $("nochmal").onclick = starten; $("weiter").onclick = () => pause(false);
+    $("menuKnopf").onclick = menuZeigen; $("menuKnopf2").onclick = menuZeigen;
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+    addEventListener("keydown", (e) => {
+      if (e.key === "p" || e.key === "P" || e.key === "Escape") { if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); }
+      if ((zustand === "menu" || zustand === "ende") && (e.key === " " || e.key === "Enter")) { e.preventDefault(); starten(); }
+    });
+
+    function versuchTausch(a, b) {
+      if (phase !== "bereit" || zustand !== "spiel") return;
+      wahlZelle = null; tipp = null; ruhe = 0;
+      const ga = feld[a[0]][a[1]], gb = feld[b[0]][b[1]];
+      tauschen(a, b); letzterTausch = [a, b];
+      Ton.tausch();
+      // Regenbogen?
+      if (ga.s === "regen" || gb.s === "regen") { phase = "tauschRegen"; return; }
+      phase = "tausch";
+    }
+
+    function aufloesen(sonder = []) {
+      // sonder: Zellen, die zusätzlich gelöscht werden (z.B. durch Regenbogen)
+      const reihen = findeReihen();
+      if (!reihen.length && !sonder.length) return false;
+      kette++; besteKette = Math.max(besteKette, kette);
+      const weg = new Set(sonder.map(([r, c0]) => r * N + c0));
+      const neuSpezial = [];
+      // Kreuzungen (L/T) -> Bombe
+      const zaehl = new Map();
+      for (const rh of reihen) for (const [r, c0] of rh.zellen) zaehl.set(r * N + c0, (zaehl.get(r * N + c0) || 0) + 1);
+      const benutzt = new Set();
+      for (const [k, n] of zaehl) if (n > 1) { neuSpezial.push({ k, s: "bombe" }); benutzt.add(k); }
+      for (const rh of reihen) {
+        const keys = rh.zellen.map(([r, c0]) => r * N + c0);
+        keys.forEach((k) => weg.add(k));
+        if (keys.some((k) => benutzt.has(k))) continue;
+        if (rh.zellen.length >= 4) {
+          let ziel = keys[Math.floor(keys.length / 2)];
+          if (letzterTausch) for (const [r, c0] of letzterTausch) if (keys.includes(r * N + c0)) ziel = r * N + c0;
+          neuSpezial.push({ k: ziel, s: rh.zellen.length >= 5 ? "regen" : (rh.dir === "h" ? "v" : "h") });
+        }
+      }
+      // Spezialsteine in den gelöschten Zellen auslösen (Kettenreaktion)
+      const offen = [...weg], gesehen = new Set();
+      while (offen.length) {
+        const k = offen.pop(); if (gesehen.has(k)) continue; gesehen.add(k);
+        const r = Math.floor(k / N), c0 = k % N, j = feld[r][c0];
+        if (!j || !j.s || neuSpezial.some((n) => n.k === k)) continue;
+        const dazu = [];
+        if (j.s === "h") { for (let i = 0; i < N; i++) dazu.push(r * N + i); strahlen.push({ r, c: c0, dir: "h", l: 0.4, f: FARBEN[j.t][0] }); Ton.spezial(); }
+        if (j.s === "v") { for (let i = 0; i < N; i++) dazu.push(i * N + c0); strahlen.push({ r, c: c0, dir: "v", l: 0.4, f: FARBEN[j.t][0] }); Ton.spezial(); }
+        if (j.s === "bombe") { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c0 + dc; if (rr >= 0 && rr < N && cc >= 0 && cc < N) dazu.push(rr * N + cc); } wellen.push({ x: c0 + 0.5, y: r + 0.5, r: 0, l: 0.5, f: FARBEN[j.t][0] }); Ton.boom(); wackeln = 10; }
+        if (j.s === "regen") { const t = Math.floor(Math.random() * ARTEN); for (let rr = 0; rr < N; rr++) for (let cc = 0; cc < N; cc++) if (feld[rr][cc].t === t) dazu.push(rr * N + cc); Ton.spezial(); }
+        for (const d of dazu) if (!weg.has(d)) { weg.add(d); offen.push(d); } else offen.push(d);
+      }
+      // Punkte
+      const anzahl = weg.size;
+      const p = anzahl * 10 * kette + neuSpezial.length * 50;
+      punkte += p; geloest += anzahl;
+      let mx = 0, my = 0;
+      for (const k of weg) {
+        const r = Math.floor(k / N), c0 = k % N, j = feld[r][c0];
+        mx += c0; my += r;
+        if (neuSpezial.some((n) => n.k === k)) continue;
+        j.weg = true;
+        funken(c0 + 0.5, r + 0.5, FARBEN[j.t] ? FARBEN[j.t][0] : "#fff", 8);
+      }
+      for (const n of neuSpezial) {
+        const r = Math.floor(n.k / N), c0 = n.k % N, j = feld[r][c0];
+        j.weg = false; j.s = n.s; j.blitz = 1; zeitRest = Math.min(SPIELZEIT, zeitRest + 1);
+        if (n.s === "regen") j.t = 6;
+        wellen.push({ x: c0 + 0.5, y: r + 0.5, r: 0, l: 0.4, f: "#ffffff" });
+      }
+      texte.push({ s: `+${p}`, x: mx / anzahl + 0.5, y: my / anzahl + 0.5, l: 1, gr: Math.min(1.6, 0.8 + anzahl * 0.05) });
+      if (kette >= 2) {
+        const lob = ["", "", "Gut!", "Super!", "Toll!", "Fantastisch!", "Unglaublich!", "Juwelenfieber!"][Math.min(kette, 7)];
+        if (lob) texte.push({ s: lob, x: N / 2, y: N / 2, l: 1.3, gr: 2, lob: true });
+      }
+      Ton.match(kette);
+      letzterTausch = null;
+      SpielSDK.punkteAktuell(punkte);
+      return true;
+    }
+
+    function fallenLassen() {
+      for (let c0 = 0; c0 < N; c0++) {
+        let ziel = N - 1;
+        for (let r = N - 1; r >= 0; r--) {
+          const j = feld[r][c0];
+          if (!j.weg) { feld[ziel][c0] = j; ziel--; }
+        }
+        let n = 0;
+        for (let r = ziel; r >= 0; r--) { n++; feld[r][c0] = neu(Math.floor(Math.random() * ARTEN), r, c0, ziel + 1 + 0.3 * n); feld[r][c0].py = -n - 0.2; }
+      }
+    }
+
+    function regenAuslosen() {
+      const [a, b] = letzterTausch;
+      const ja = feld[a[0]][a[1]], jb = feld[b[0]][b[1]];
+      const regen = ja.s === "regen" ? a : b, anders = ja.s === "regen" ? jb : ja;
+      const zellen = [[regen[0], regen[1]]];
+      feld[regen[0]][regen[1]].s = null; feld[regen[0]][regen[1]].t = anders.t === 6 ? 0 : anders.t;
+      if (anders.s === "regen") { for (let r = 0; r < N; r++) for (let cc = 0; cc < N; cc++) zellen.push([r, cc]); }
+      else for (let r = 0; r < N; r++) for (let cc = 0; cc < N; cc++) if (feld[r][cc].t === anders.t && feld[r][cc].s !== "regen") { zellen.push([r, cc]); strahlen.push({ von: regen, zu: [r, cc], l: 0.45, f: FARBEN[anders.t][0] }); }
+      feld[regen[0]][regen[1]].s = null;
+      kette = 0; Ton.spezial(); wackeln = 8;
+      aufloesen(zellen);
+    }
+
+    /* ---------- Eingabe ---------- */
+    let druck = null;
+    const zellePos = (e) => { const cc = Math.floor((e.clientX - bx) / zelle), r = Math.floor((e.clientY - by) / zelle); return r >= 0 && r < N && cc >= 0 && cc < N ? [r, cc] : null; };
+    c.addEventListener("pointerdown", (e) => {
+      Ton.init();
+      if (zustand !== "spiel") return;
+      const z = zellePos(e); if (!z) { wahlZelle = null; return; }
+      druck = { z, x: e.clientX, y: e.clientY };
+      if (wahlZelle && Math.abs(wahlZelle[0] - z[0]) + Math.abs(wahlZelle[1] - z[1]) === 1) { versuchTausch(wahlZelle, z); druck = null; return; }
+      wahlZelle = z;
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (!druck || zustand !== "spiel") return;
+      const dx = e.clientX - druck.x, dy = e.clientY - druck.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < zelle * 0.3) return;
+      const [r, cc] = druck.z, ziel = Math.abs(dx) > Math.abs(dy) ? [r, cc + Math.sign(dx)] : [r + Math.sign(dy), cc];
+      druck = null;
+      if (ziel[0] >= 0 && ziel[0] < N && ziel[1] >= 0 && ziel[1] < N) versuchTausch([r, cc], ziel);
+    });
+    addEventListener("pointerup", () => { druck = null; });
+
+    /* ---------- Effekte ---------- */
+    function funken(cx, cy, f, n) { for (let i = 0; i < n; i++) { const a = zufall(0, 6.28), v = zufall(1.5, 5); teilchen.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, l: zufall(0.4, 0.8), f, gr: zufall(0.04, 0.1), stern: Math.random() < 0.3 }); } }
+
+    /* ---------- Update ---------- */
+    function update(dt) {
+      zeitAnim += dt;
+      wackeln = Math.max(0, wackeln - dt * 30);
+      if (zustand === "pause") return;
+      // Bewegung der Juwelen
+      let bewegt = false;
+      for (let r = 0; r < N; r++) for (let c0 = 0; c0 < N; c0++) {
+        const j = feld[r][c0]; if (!j) continue;
+        j.blitz = Math.max(0, j.blitz - dt * 2);
+        // waagrecht/Tausch: weich gleiten
+        const dx = c0 - j.px; if (Math.abs(dx) > 0.001) { j.px += Math.sign(dx) * Math.min(Math.abs(dx), dt * 9); bewegt = true; }
+        if (j.py < r) { j.vy += 60 * dt; j.py += j.vy * dt; if (j.py >= r) { j.py = r; j.vy = 0; } bewegt = true; }
+        else if (j.py > r) { j.py -= Math.min(j.py - r, dt * 9); bewegt = true; }
+        if (j.weg) { j.sk -= dt * 6; bewegt = true; }
+      }
+      if (phase === "tausch" && !bewegt) {
+        kette = 0;
+        if (!aufloesen()) { tauschen(letzterTausch[0], letzterTausch[1]); Ton.falsch(); phase = "zurueck"; }
+        else { phase = "leeren"; phasenZeit = 0.22; }
+      } else if (phase === "tauschRegen" && !bewegt) { regenAuslosen(); phase = "leeren"; phasenZeit = 0.3; }
+      else if (phase === "zurueck" && !bewegt) phase = "bereit";
+      else if (phase === "leeren") { phasenZeit -= dt; if (phasenZeit <= 0) { fallenLassen(); phase = "fallen"; } }
+      else if (phase === "fallen" && !bewegt) {
+        if (aufloesen()) { phase = "leeren"; phasenZeit = 0.22; }
+        else {
+          phase = "bereit"; kette = 0;
+          if (!zugMoeglich()) { texte.push({ s: "Neu mischen!", x: N / 2, y: N / 2, l: 1.4, gr: 1.6, lob: true }); feldFuellen(); phase = "fallen"; }
+        }
+      }
+      // Zeit
+      if (zustand === "spiel") {
+        zeitRest -= dt;
+        if (zeitRest <= 10 && Math.ceil(zeitRest) !== tickSek) { tickSek = Math.ceil(zeitRest); Ton.tick(); }
+        if (zeitRest <= 0 && phase === "bereit") { zeitRest = 0; ende(); }
+        if (zeitRest < 0) zeitRest = 0;
+        if (phase === "bereit") { ruhe += dt; if (ruhe > 5 && !tipp) tipp = zugMoeglich(true); }
+      } else if (zustand === "menu" || zustand === "ende") {
+        // Demo: zufällige gültige Züge
+        ruhe += dt;
+        if (phase === "bereit" && ruhe > 1.2) { const z = zugMoeglich(true); ruhe = 0; if (z) { tauschen(z[0], z[1]); letzterTausch = z; phase = (feld[z[0][0]][z[0][1]].s === "regen" || feld[z[1][0]][z[1][1]].s === "regen") ? "tauschRegen" : "tausch"; } }
+      }
+      for (const t of teilchen) { t.l -= dt; t.x += t.vx * dt; t.y += t.vy * dt; t.vy += 9 * dt; }
+      teilchen = teilchen.filter((t) => t.l > 0);
+      for (const t of texte) { t.l -= dt; t.y -= dt * 0.8; }
+      texte = texte.filter((t) => t.l > 0);
+      for (const w of wellen) { w.l -= dt; w.r += dt * 6; }
+      wellen = wellen.filter((w) => w.l > 0);
+      for (const s of strahlen) s.l -= dt;
+      strahlen = strahlen.filter((s) => s.l > 0);
+    }
+
+    /* ---------- Zeichnen ---------- */
+    function zeichnen() {
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Hintergrund
+      const hg = x.createLinearGradient(0, 0, vw * 0.3, vh);
+      hg.addColorStop(0, "#3a1466"); hg.addColorStop(0.5, "#22093f"); hg.addColorStop(1, "#120526");
+      x.fillStyle = hg; x.fillRect(0, 0, vw, vh);
+      // schwebende Lichtpunkte
+      for (let i = 0; i < 30; i++) {
+        const px = ((i * 137.5) % vw + Math.sin(zeitAnim * 0.3 + i) * 20 + vw) % vw, py = (vh - ((zeitAnim * (10 + i % 7 * 4) + i * 97) % (vh + 40))) + 20;
+        x.globalAlpha = 0.15 + 0.1 * Math.sin(zeitAnim + i); x.fillStyle = FARBEN[i % 6][0];
+        x.beginPath(); x.arc(px, py, 2 + (i % 4), 0, 7); x.fill();
+      }
+      x.globalAlpha = 1;
+
+      const sx = wackeln ? zufall(-wackeln, wackeln) : 0, sy = wackeln ? zufall(-wackeln, wackeln) : 0;
+      x.save(); x.translate(bx + sx, by + sy);
+      const B = zelle * N;
+      // Brett
+      x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 40; x.shadowOffsetY = 12;
+      x.fillStyle = "rgba(25, 8, 50, .9)"; x.beginPath(); x.roundRect(-12, -12, B + 24, B + 24, 22); x.fill();
+      x.shadowBlur = 0; x.shadowOffsetY = 0;
+      x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 2; x.stroke();
+      for (let r = 0; r < N; r++) for (let c0 = 0; c0 < N; c0++) {
+        x.fillStyle = (r + c0) % 2 ? "rgba(255,255,255,.06)" : "rgba(255,255,255,.025)";
+        x.beginPath(); x.roundRect(c0 * zelle + 2, r * zelle + 2, zelle - 4, zelle - 4, zelle * 0.18); x.fill();
+      }
+      if (wahlZelle) {
+        const [r, c0] = wahlZelle;
+        x.strokeStyle = "#ffd65a"; x.lineWidth = 3; x.shadowColor = "#ffd65a"; x.shadowBlur = 14;
+        x.beginPath(); x.roundRect(c0 * zelle + 2, r * zelle + 2, zelle - 4, zelle - 4, zelle * 0.18); x.stroke(); x.shadowBlur = 0;
+      }
+      // Juwelen
+      x.save(); x.beginPath(); x.rect(-12, -12, B + 24, B + 24); x.clip();
+      for (let r = 0; r < N; r++) for (let c0 = 0; c0 < N; c0++) {
+        const j = feld[r][c0]; if (!j || j.sk <= 0) continue;
+        let sk = j.sk;
+        const gewaehlt = wahlZelle && wahlZelle[0] === r && wahlZelle[1] === c0;
+        if (gewaehlt) sk *= 1.08 + Math.sin(zeitAnim * 8) * 0.04;
+        if (tipp && ((tipp[0][0] === r && tipp[0][1] === c0) || (tipp[1][0] === r && tipp[1][1] === c0))) sk *= 1 + Math.abs(Math.sin(zeitAnim * 5)) * 0.12;
+        const cx = (j.px + 0.5) * zelle, cy = (j.py + 0.5) * zelle, s = zelle * 0.92 * sk;
+        if (j.s === "bombe") {
+          x.globalAlpha = 0.5 + 0.3 * Math.sin(zeitAnim * 6); x.fillStyle = FARBEN[j.t][0];
+          x.shadowColor = FARBEN[j.t][0]; x.shadowBlur = 20; x.beginPath(); x.arc(cx, cy, s * 0.48, 0, 7); x.fill(); x.shadowBlur = 0; x.globalAlpha = 1;
+        }
+        x.drawImage(BILDER[j.s === "regen" ? 6 : j.t], cx - s / 2, cy - s / 2, s, s);
+        if (j.s === "h" || j.s === "v") {
+          x.save(); x.translate(cx, cy); if (j.s === "v") x.rotate(Math.PI / 2);
+          x.fillStyle = "rgba(255,255,255,.85)";
+          for (const o of [-0.16, 0, 0.16]) { x.beginPath(); x.roundRect(-s * 0.36, o * s - s * 0.03, s * 0.72, s * 0.06, 3); x.fill(); }
+          const phase2 = (zeitAnim * 2) % 1;
+          x.fillStyle = "#fff"; x.beginPath(); x.arc(-s * 0.4 + phase2 * s * 0.8, 0, s * 0.06, 0, 7); x.fill();
+          x.restore();
+        }
+        if (j.s === "bombe") {
+          x.fillStyle = "#fff"; x.beginPath(); x.arc(cx, cy, s * 0.12, 0, 7); x.fill();
+          x.strokeStyle = "#fff"; x.lineWidth = 2; for (let i = 0; i < 4; i++) { const a = zeitAnim * 2 + i * Math.PI / 2; x.beginPath(); x.moveTo(cx + Math.cos(a) * s * 0.18, cy + Math.sin(a) * s * 0.18); x.lineTo(cx + Math.cos(a) * s * 0.3, cy + Math.sin(a) * s * 0.3); x.stroke(); }
+        }
+        if (j.s === "regen") { x.save(); x.translate(cx, cy); x.rotate(zeitAnim * 2); x.strokeStyle = "rgba(255,255,255,.8)"; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, s * 0.3, 0, 4); x.stroke(); x.restore(); }
+        if (j.blitz > 0) { x.globalAlpha = j.blitz; x.fillStyle = "#fff"; x.beginPath(); x.arc(cx, cy, s * 0.5, 0, 7); x.fill(); x.globalAlpha = 1; }
+      }
+      x.restore();
+      // Strahlen
+      x.globalCompositeOperation = "lighter";
+      for (const s of strahlen) {
+        x.globalAlpha = s.l * 2.2; x.strokeStyle = s.f; x.shadowColor = s.f; x.shadowBlur = 20;
+        if (s.dir === "h") { x.lineWidth = zelle * 0.5 * s.l * 2; x.beginPath(); x.moveTo(0, (s.r + 0.5) * zelle); x.lineTo(B, (s.r + 0.5) * zelle); x.stroke(); }
+        else if (s.dir === "v") { x.lineWidth = zelle * 0.5 * s.l * 2; x.beginPath(); x.moveTo((s.c + 0.5) * zelle, 0); x.lineTo((s.c + 0.5) * zelle, B); x.stroke(); }
+        else { x.lineWidth = 4; x.beginPath(); x.moveTo((s.von[1] + 0.5) * zelle, (s.von[0] + 0.5) * zelle); x.lineTo((s.zu[1] + 0.5) * zelle, (s.zu[0] + 0.5) * zelle); x.stroke(); }
+      }
+      x.shadowBlur = 0;
+      for (const w of wellen) { x.globalAlpha = w.l * 2; x.strokeStyle = w.f; x.lineWidth = 6; x.beginPath(); x.arc(w.x * zelle, w.y * zelle, w.r * zelle, 0, 7); x.stroke(); }
+      for (const t of teilchen) {
+        x.globalAlpha = Math.min(1, t.l * 2); x.fillStyle = t.f;
+        const px = t.x * zelle, py = t.y * zelle, g = t.gr * zelle;
+        if (t.stern) { x.fillStyle = "#fff"; x.beginPath(); x.moveTo(px, py - g * 1.6); x.lineTo(px + g * 0.4, py); x.lineTo(px, py + g * 1.6); x.lineTo(px - g * 0.4, py); x.fill(); x.beginPath(); x.moveTo(px - g * 1.6, py); x.lineTo(px, py + g * 0.4); x.lineTo(px + g * 1.6, py); x.lineTo(px, py - g * 0.4); x.fill(); }
+        else { x.beginPath(); x.arc(px, py, g, 0, 7); x.fill(); }
+      }
+      x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+      // Texte
+      x.textAlign = "center"; x.textBaseline = "middle";
+      for (const t of texte) {
+        const k = t.lob ? 1 + Math.max(0, t.l - 1) * 2 : 1;
+        x.globalAlpha = Math.min(1, t.l * 2);
+        x.font = `700 ${zelle * 0.45 * t.gr * k}px Fredoka, sans-serif`;
+        x.lineWidth = zelle * 0.1; x.strokeStyle = "#3a1060"; x.strokeText(t.s, t.x * zelle, t.y * zelle);
+        x.fillStyle = t.lob ? "#ffd65a" : "#fff"; x.fillText(t.s, t.x * zelle, t.y * zelle);
+      }
+      x.globalAlpha = 1;
+      x.restore();
+
+      // HUD
+      if (zustand !== "menu") hud();
+    }
+    function hud() {
+      const B = zelle * N;
+      const anteil = zeitRest / SPIELZEIT, knapp = zeitRest < 10;
+      if (querformat) {
+        const hx = bx - 230, w = 196, mitte = by + B / 2;
+        x.fillStyle = "rgba(255,255,255,.07)"; x.beginPath(); x.roundRect(hx, mitte - 150, w, 300, 24); x.fill();
+        x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillStyle = "#c6aef0"; x.font = "600 15px Fredoka"; x.fillText("PUNKTE", hx + w / 2, mitte - 120);
+        x.fillStyle = "#ffd65a"; x.font = "700 40px Fredoka"; x.fillText(punkte.toLocaleString("de-CH"), hx + w / 2, mitte - 86);
+        // Zeitring
+        const rx = hx + w / 2, ry = mitte + 30, rr = 56;
+        x.lineWidth = 12; x.strokeStyle = "rgba(255,255,255,.1)"; x.beginPath(); x.arc(rx, ry, rr, 0, 7); x.stroke();
+        x.strokeStyle = knapp ? (Math.floor(zeitAnim * 4) % 2 ? "#ff4f6a" : "#ff9aa8") : "#5ee6a8"; x.lineCap = "round";
+        x.beginPath(); x.arc(rx, ry, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * anteil); x.stroke(); x.lineCap = "butt";
+        x.fillStyle = "#fff"; x.font = "700 34px Fredoka"; x.fillText(Math.ceil(zeitRest), rx, ry);
+        x.fillStyle = "#c6aef0"; x.font = "600 13px Fredoka"; x.fillText(`Rekord ${rekord.toLocaleString("de-CH")}`, hx + w / 2, mitte + 128);
+      } else {
+        const top = by - 96;
+        x.textBaseline = "middle";
+        x.textAlign = "left"; x.fillStyle = "#c6aef0"; x.font = "600 13px Fredoka"; x.fillText("PUNKTE", bx, top + 16);
+        x.fillStyle = "#ffd65a"; x.font = "700 32px Fredoka"; x.fillText(punkte.toLocaleString("de-CH"), bx, top + 44);
+        x.textAlign = "right"; x.fillStyle = "#c6aef0"; x.font = "600 13px Fredoka"; x.fillText("ZEIT", bx + B, top + 16);
+        x.fillStyle = knapp ? "#ff6f85" : "#fff"; x.font = "700 32px Fredoka"; x.fillText(Math.ceil(zeitRest), bx + B, top + 44);
+        x.fillStyle = "rgba(255,255,255,.1)"; x.beginPath(); x.roundRect(bx, top + 66, B, 10, 5); x.fill();
+        x.fillStyle = knapp ? "#ff4f6a" : "#5ee6a8"; x.beginPath(); x.roundRect(bx, top + 66, Math.max(10, B * anteil), 10, 5); x.fill();
+      }
+    }
+
+    let vorher = performance.now();
+    function schleife(t) { const dt = Math.max(0, Math.min(0.033, (t - vorher) / 1000)); vorher = t; update(dt); zeichnen(); requestAnimationFrame(schleife); }
+    menuZeigen();
+    requestAnimationFrame(schleife);
+  })();
+  </script>
+</body>
+</html>
