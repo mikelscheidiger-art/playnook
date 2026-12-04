@@ -30,6 +30,9 @@ playnook/
 
 ## Design und Jahreszeiten
 
+Die Seite hat einen Retro-Pixel-Look (Schriften *Press Start 2P* und *Pixelify Sans*, Pixel-Rahmen, Röhrenbildschirm-Linien).
+Die Pixel-Rahmen steuert man im CSS-Abschnitt "Retro-Schicht" über `--p` (Dicke) und `--s` (Schatten).
+
 Das Design wechselt automatisch mit der Jahreszeit. Farben, Hero-Landschaft, fallende Teilchen,
 Girlande, Logo-Schmuck und Laufband-Text passen sich an:
 
