@@ -23,6 +23,18 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.8.0",
+    datum: "2026-12-04",
+    titel: "Neues Design: Winternacht",
+    aenderungen: [
+      { art: "neu", text: "Komplett neues, schlichtes und modernes Design mit einem breiten Banner: Nachthimmel, Mond, verschneite Hügel und eine Hütte mit leuchtenden Fenstern." },
+      { art: "neu", text: "Ein bisschen Weihnachtszauber: leise fallender Schnee, eine Lichterkette unter der Kopfzeile und ein Countdown bis Heiligabend." },
+      { art: "besser", text: "Die Seite lädt und läuft schneller: nur noch eine Schrift, Schnee nur im sichtbaren Banner, kleinere Bilder." },
+      { art: "besser", text: "Füllt auch sehr breite Bildschirme, und auf dem Handy ist alles gut bedienbar." },
+      { art: "besser", text: "Die Jahreszeit stellt man jetzt unten im Footer unter \"Design\" ein." }
+    ]
+  },
+  {
     version: "1.7.0",
     datum: "2026-12-04",
     titel: "Dunkles Design und Weihnachtsdeko",
