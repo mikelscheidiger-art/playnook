@@ -43,7 +43,7 @@
     weihnachten: svg('<path d="M12 2l3 5h-2l4 6h-2.5l3.5 5H6l3.5-5H7l4-6H9z"/><path d="M12 18v4"/>'),
     "zwei-spieler": svg('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 20a4 4 0 0 1 7.5-1.5"/>'),
   };
-  const KAT_FARBEN = ["#e63946", "#2ec4b6", "#7b6cff", "#f59e0b", "#3b82f6", "#ec4899"];
+  const katFarbe = (i) => { const f = D.thema.kat; return f[i % f.length]; };
   const katIcon = (id) => ICON[id] || ICON.klassiker;
 
   /* ---------- Bausteine ---------- */
@@ -54,7 +54,7 @@
       <span class="name">${esc(s.titel)}</span>
     </a>`;
   }
-  const platzhalter = (i) => `<div class="platzhalter" style="--i:${i}">${D.GESCHENK}<span>Neues Spiel kommt bald</span></div>`;
+  const platzhalter = (i) => `<div class="platzhalter" style="--i:${i}">${D.platzhalterBild()}<span>Neues Spiel kommt bald</span></div>`;
 
   function reihe(titel, icon, liste) {
     return `<section class="abschnitt"><h2>${icon}${esc(titel)}</h2><div class="reihe">${liste.map((s, i) => karte(s, i)).join("")}</div></section>`;
@@ -81,7 +81,9 @@
     const gefiltert = spiele.filter((s) => filterKat === "alle" || s.kategorien.includes(filterKat));
     const zuletzt = S.zuletzt().map(finde).filter(Boolean);
     const favoriten = S.favoriten().map(finde).filter(Boolean);
-    const held = spiele.find((s) => s.neu) || spiele[0];
+    // Weihnachtsspiele nur in der Weihnachtszeit als "Spiel der Woche" zeigen
+    const passt = (s) => D.saison === "weihnachten" || !s.kategorien.includes("weihnachten");
+    const held = spiele.find((s) => s.neu && passt(s)) || spiele.find(passt) || spiele[0];
     let html = "";
 
     if (held) {
@@ -113,7 +115,7 @@
 
     html += `<section class="abschnitt"><h2>${ICON.klassiker}Kategorien entdecken</h2><div class="kat-raster">${kategorien.map((k, i) => {
       const n = spiele.filter((s) => s.kategorien.includes(k.id)).length;
-      return `<button class="kat-kachel" data-kat="${esc(k.id)}" style="--farbe:${KAT_FARBEN[i % KAT_FARBEN.length]};--i:${i}">
+      return `<button class="kat-kachel" data-kat="${esc(k.id)}" style="--farbe:${katFarbe(i)};--i:${i}">
         <span class="kat-icon">${katIcon(k.id)}</span>
         <span class="kat-name">${esc(k.name)}</span>
         <span class="kat-zahl">${n ? `${n} ${n === 1 ? "Spiel" : "Spiele"}` : "Bald"}</span>
@@ -408,6 +410,11 @@
       if (n) n.textContent = S.anzahlGespielt(aktuellesSpiel);
       favZahl();
     } else zeichneRoute(true);
+  });
+  /* Jahreszeit wurde im Footer gewechselt: Startseite neu zeichnen */
+  window.addEventListener("saison-geaendert", () => {
+    if (!aktuellesSpiel) zeichneRoute(true);
+    meldung(`Design: ${D.thema.name}`);
   });
   window.addEventListener("playnook-meldung", (e) => meldung(e.detail));
 
