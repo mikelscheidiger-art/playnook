@@ -9,7 +9,7 @@
   <link rel="icon" href="thumbs/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
@@ -17,23 +17,14 @@
     <div class="kopf-innen">
       <a class="logo" href="#/" aria-label="Startseite">
         <svg viewBox="0 0 44 44" aria-hidden="true">
-          <defs>
-            <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ff5a66"/><stop offset="1" stop-color="#d62839"/>
-            </linearGradient>
-          </defs>
           <g class="logo-pad">
-            <rect x="2" y="6" width="40" height="36" rx="13" fill="url(#lg)"/>
-            <rect x="11" y="21" width="11" height="4" rx="2" fill="#fff"/>
-            <rect x="14.5" y="17.5" width="4" height="11" rx="2" fill="#fff"/>
-            <circle cx="29" cy="20.5" r="2.8" fill="#f4c152"/>
-            <circle cx="33.5" cy="26" r="2.8" fill="#fff"/>
+            <rect x="2" y="6" width="40" height="36" rx="11" class="logo-grund" stroke="#16121f" stroke-width="3"/>
+            <rect x="9" y="21" width="12" height="4.4" rx="2" fill="#fff"/>
+            <rect x="12.8" y="17.2" width="4.4" height="12" rx="2" fill="#fff"/>
+            <circle cx="29" cy="20.5" r="3" class="logo-knopf" stroke="#16121f" stroke-width="1.5"/>
+            <circle cx="34" cy="26.5" r="3" fill="#fff" stroke="#16121f" stroke-width="1.5"/>
           </g>
-          <g class="hut">
-            <path d="M8 9 C 14 -4, 30 -6, 38 4 L 36 10 C 30 4, 18 4, 12 12 Z" fill="#e63946" stroke="#b81f2b" stroke-width="1"/>
-            <rect x="6" y="8" width="24" height="6" rx="3" fill="#fff" transform="rotate(-14 18 11)"/>
-            <circle class="bommel" cx="39" cy="5" r="4" fill="#fff"/>
-          </g>
+          <g class="hut"></g>
         </svg>
         <span data-name>Playnook</span>
       </a>
@@ -56,8 +47,9 @@
         <span class="nur-gross">Anmelden</span>
       </button>
     </div>
-    <svg class="girlande" id="girlande" aria-hidden="true"></svg>
   </header>
+  <div class="laufband" aria-hidden="true"><div class="laufband-spur" id="laufband"></div></div>
+  <svg class="girlande" id="girlande" aria-hidden="true"></svg>
 
   <main id="inhalt"></main>
 
@@ -79,6 +71,11 @@
         <span>Spielvorlage</span>
       </div>
     </div>
+    <div class="fuss-saison">
+      <h3>Jahreszeit</h3>
+      <div class="saison-wahl" id="saisonWahl" role="group" aria-label="Design der Jahreszeit"></div>
+    </div>
+    <div class="fuss-wort" aria-hidden="true" data-name>Playnook</div>
     <div class="fuss-unten"><span>© <span id="jahr"></span> <span data-name>Playnook</span></span><a class="version-link" id="version" href="#/neuigkeiten" title="Neuigkeiten ansehen"></a></div>
   </footer>
 

@@ -14,7 +14,7 @@ playnook/
 ├── js/konto.js           Login (E-Mail/Passwort, Google) und Speichern in der Cloud
 ├── data/supabase.js      Zugangsdaten für Supabase (Project URL + anon Key)
 ├── data/supabase.sql     Tabelle + Regeln für die Datenbank
-├── data/einstellungen.js Name der Seite und Saison-Design (Weihnachten an/aus)
+├── data/einstellungen.js Name der Seite und Jahreszeit-Design (automatisch oder fest)
 ├── data/spiele.js        Der Spielekatalog: hier stehen alle Spiele
 ├── data/versionen.js     Versionen und Änderungen (Seite "Neuigkeiten")
 ├── sdk/spiel-sdk.js      Verbindung zwischen Spiel und Plattform
@@ -28,11 +28,24 @@ playnook/
     └── juwelenfieber/    Juwelen-Tauschpuzzle mit Spezialsteinen
 ```
 
-## Weihnachts-Design ausschalten
+## Design und Jahreszeiten
 
-In `data/einstellungen.js` `saison: ""` setzen. Dann verschwinden Lichterkette, Schnee, Mütze und Geschenke.
-Das Spiel **Schlittenflug** bleibt in der Kategorie *Weihnachten*. Wer es nach den Festtagen ausblenden will,
-entfernt seinen Eintrag in `data/spiele.js` (oder setzt `neu: false`, damit es nicht mehr oben im Banner steht).
+Das Design wechselt automatisch mit der Jahreszeit. Farben, Hero-Landschaft, fallende Teilchen,
+Girlande, Logo-Schmuck und Laufband-Text passen sich an:
+
+| Jahreszeit  | Zeitraum                          | Besonderes                                   |
+|-------------|-----------------------------------|----------------------------------------------|
+| Weihnachten | 1.–26. Dezember                   | Schnee, Lichterkette, Weihnachtsmütze        |
+| Winter      | 27. Dezember – Februar            | Schnee, Mondsichel, Wollmütze                |
+| Frühling    | März – Mai                        | Blüten, Wimpel, Blumenwiese                  |
+| Sommer      | Juni – August                     | Seifenblasen, Strand und Meer, Sonnenbrille  |
+| Herbst      | September – 14. Oktober, November | Fallendes Laub, Abendsonne                   |
+| Halloween   | 15.–31. Oktober                   | Kürbisse, Fledermäuse, Hexenhut              |
+
+- **Fest einstellen:** In `data/einstellungen.js` z.B. `saison: "sommer"` setzen. `saison: ""` ergibt das klassische Design ohne Jahreszeit.
+- **Ausprobieren:** Unten im Footer kann jeder Besucher eine Jahreszeit wählen (wird im Browser gespeichert).
+- Spiele aus der Kategorie *Weihnachten* erscheinen nur in der Weihnachtszeit oben im Banner.
+- Alles zu den Jahreszeiten steht in `js/deko.js`, die Farben in `css/stil.css` (Abschnitt "Jahreszeiten").
 
 ## Lokal starten
 

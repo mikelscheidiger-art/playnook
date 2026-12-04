@@ -23,6 +23,18 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.4.0",
+    datum: "2026-12-04",
+    titel: "Neues Design mit Jahreszeiten",
+    aenderungen: [
+      { art: "neu", text: "Komplett neues Design im Arcade-Look: dicke Konturen, harte Schatten, Sticker und neue Schriften." },
+      { art: "neu", text: "Das Design wechselt mit der Jahreszeit: Weihnachten, Winter, Frühling, Sommer, Herbst und Halloween, jeweils mit eigener Landschaft, Farben und Effekten." },
+      { art: "neu", text: "Laufband unter dem Kopf und grosser Playnook-Schriftzug im Footer." },
+      { art: "neu", text: "Unten im Footer kannst du jede Jahreszeit selbst ausprobieren." },
+      { art: "besser", text: "Im Dunkelmodus leuchten die Schatten in der Farbe der Jahreszeit." }
+    ]
+  },
+  {
     version: "1.3.0",
     datum: "2026-12-04",
     titel: "Neuigkeiten-Seite",

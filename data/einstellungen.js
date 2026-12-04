@@ -2,10 +2,12 @@
   Einstellungen der Plattform
   ---------------------------
   name:   Name der Seite (erscheint im Logo, Tab-Titel und Footer)
-  saison: "weihnachten" -> Lichterkette, Schnee, Mütze auf dem Logo, Geschenk-Platzhalter
-          ""            -> normales Design (z.B. nach den Festtagen)
+  saison: "auto"        -> Design wechselt automatisch mit der Jahreszeit (empfohlen)
+          "weihnachten", "winter", "fruehling", "sommer", "herbst", "halloween"
+                        -> diese Jahreszeit fest einstellen
+          ""            -> klassisches Design ohne Jahreszeit
 */
 window.EINSTELLUNGEN = {
   name: "Playnook",
-  saison: "weihnachten"
+  saison: "auto"
 };
