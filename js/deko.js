@@ -102,6 +102,18 @@ window.Deko = (function () {
   let id = aktuelleId();
   const thema = () => THEMEN[id];
 
+  /* SVG-Filter, der eine Vektorgrafik in grobe Pixel zerlegt (Retro-Look).
+     n = Pixelgrösse in Einheiten der Grafik */
+  function pixelFilter(name, n, x, y, w, h) {
+    return `<filter id="${name}" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}" color-interpolation-filters="sRGB">
+      <feFlood x="${n / 2}" y="${n / 2}" width="1" height="1" flood-color="#000"/>
+      <feComposite width="${n}" height="${n}"/>
+      <feTile result="raster"/>
+      <feComposite in="SourceGraphic" in2="raster" operator="in"/>
+      <feMorphology operator="dilate" radius="${n / 2}"/>
+    </filter>`;
+  }
+
   /* Zufallszahlen, die bei jedem Laden gleich sind */
   function zufall(seed) {
     let s = seed;
@@ -241,8 +253,9 @@ window.Deko = (function () {
         </linearGradient>
         <linearGradient id="schnuppe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>
         ${SYMBOLE(sz)}
+        ${pixelFilter("pixel-szene", 5, -100, -60, 1400, 560)}
       </defs>
-      ${himmel}${effekt}${schnuppe}${gestirn}${hinten}${mitte}${vorne}
+      <g filter="url(#pixel-szene)">${himmel}${effekt}${schnuppe}${gestirn}${hinten}${mitte}${vorne}</g>
     </svg>`;
   }
 
@@ -301,7 +314,7 @@ window.Deko = (function () {
     </svg>`;
     return `<svg class="geschenk" viewBox="0 0 80 80" aria-hidden="true">
       <rect x="12" y="30" width="56" height="44" rx="8" style="fill:var(--rot)" stroke="#16121f" stroke-width="3"/>
-      <text x="40" y="64" text-anchor="middle" font-family="Bungee, sans-serif" font-size="28" fill="#fff">?</text>
+      <text x="40" y="64" text-anchor="middle" font-family="'Press Start 2P', monospace" font-size="22" fill="#fff">?</text>
       <g class="deckel"><rect x="8" y="20" width="64" height="16" rx="6" style="fill:var(--gold)" stroke="#16121f" stroke-width="3"/></g>
     </svg>`;
   }
@@ -381,7 +394,7 @@ window.Deko = (function () {
         }
       }
       svg.setAttribute("viewBox", `0 0 ${W} 30`);
-      svg.innerHTML = `<path d="${draht}" fill="none" stroke="#16121f" stroke-width="1.8"/>${teile}`;
+      svg.innerHTML = `<defs>${pixelFilter("pixel-girlande", 3, -10, -10, W + 20, 60)}</defs><g filter="url(#pixel-girlande)"><path d="${draht}" fill="none" stroke="#16121f" stroke-width="2.5"/>${teile}</g>`;
     };
     new ResizeObserver(() => girlandeZeichnen()).observe(svg);
   }
@@ -432,24 +445,28 @@ window.Deko = (function () {
           f.y += f.v * dt; f.phase += dt; f.rot += f.vr * dt;
           f.x += (Math.sin(f.phase) * (art === "blaetter" ? 30 : 12) + f.dx) * dt;
           if (f.y > H + 16 || f.y < -30) Object.assign(f, neu(false));
-          x.save(); x.translate(f.x, f.y);
+          // Alles als Pixel zeichnen: Position aufs 3-Pixel-Raster runden
+          const P = 3, px = Math.round(f.x / P) * P, py = Math.round(f.y / P) * P;
+          const block = (dx, dy, farbe) => { x.fillStyle = farbe; x.fillRect(px + dx * P, py + dy * P, P, P); };
           if (art === "schnee") {
-            x.globalAlpha = 0.35 + f.r / 5; x.fillStyle = hell ? "#a9bde8" : "#ffffff";
-            x.beginPath(); x.arc(0, 0, f.r, 0, 7); x.fill();
+            x.globalAlpha = 0.45 + f.r / 6;
+            const farbe = hell ? "#9fb3e3" : "#ffffff";
+            block(0, 0, farbe);
+            if (f.r > 2) { block(-1, 0, farbe); block(1, 0, farbe); block(0, -1, farbe); block(0, 1, farbe); }
           } else if (art === "blasen") {
-            x.globalAlpha = 0.55; x.strokeStyle = hell ? "#00a6b4" : "#9ff3ff"; x.lineWidth = 1.6;
-            x.beginPath(); x.arc(0, 0, f.r, 0, 7); x.stroke();
-            x.globalAlpha = 0.7; x.fillStyle = "#ffffff"; x.beginPath(); x.arc(-f.r * 0.35, -f.r * 0.35, f.r * 0.22, 0, 7); x.fill();
+            x.globalAlpha = 0.7;
+            const farbe = hell ? "#00a6b4" : "#9ff3ff", n = f.r > 8 ? 2 : 1;
+            for (let i = -n; i <= n; i++) { block(i, -n - 1, farbe); block(i, n + 1, farbe); block(-n - 1, i, farbe); block(n + 1, i, farbe); }
+            block(-n, -n, "#ffffff");
           } else {
-            x.rotate(f.rot); x.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(f.phase * 1.3)));
-            x.globalAlpha = 0.9; x.fillStyle = f.f;
-            x.beginPath();
-            if (art === "blaetter") { x.moveTo(-f.r, 0); x.quadraticCurveTo(0, -f.r * 0.9, f.r, 0); x.quadraticCurveTo(0, f.r * 0.9, -f.r, 0); }
-            else x.ellipse(0, 0, f.r * 0.75, f.r * 0.5, 0, 0, 7);
-            x.fill();
-            if (art === "blaetter") { x.strokeStyle = "rgba(0,0,0,.25)"; x.lineWidth = 1; x.beginPath(); x.moveTo(-f.r, 0); x.lineTo(f.r, 0); x.stroke(); }
+            // Blatt oder Blütenblatt: kleines Pixel-Kreuz, das beim Fallen kippt
+            x.globalAlpha = 0.95;
+            const kipp = Math.sin(f.phase * 1.6) > 0;
+            block(0, 0, f.f); block(kipp ? 1 : -1, -1, f.f); block(kipp ? -1 : 1, 1, f.f);
+            if (f.r > 7) { block(kipp ? 1 : -1, 0, f.f); block(0, kipp ? -1 : 1, f.f); }
+            if (art === "blaetter") block(kipp ? -2 : 2, 2, "rgba(60,30,10,.6)");
           }
-          x.restore();
+          x.globalAlpha = 1;
         }
       }
       requestAnimationFrame(loop);
@@ -517,6 +534,14 @@ window.Deko = (function () {
     b.classList.toggle("saison-nacht", !!thema().nacht);
     const hut = document.querySelector(".logo .hut");
     if (hut) hut.innerHTML = SCHMUCK[id] || "";
+    const logo = document.querySelector(".logo svg");
+    if (logo && !logo.querySelector("#pixel-logo")) {
+      logo.insertAdjacentHTML("afterbegin", `<defs>${pixelFilter("pixel-logo", 2, -10, -20, 70, 70)}</defs>`);
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("filter", "url(#pixel-logo)");
+      for (const k of [...logo.querySelectorAll(":scope > g")]) g.appendChild(k);
+      logo.appendChild(g);
+    }
     girlandeZeichnen();
     for (const k of document.querySelectorAll("[data-saison-wahl]")) {
       const an = k.dataset.saisonWahl === gewaehlt();

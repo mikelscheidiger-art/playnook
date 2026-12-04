@@ -23,6 +23,17 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.6.0",
+    datum: "2026-12-04",
+    titel: "Retro-Pixel-Look",
+    aenderungen: [
+      { art: "neu", text: "Die ganze Seite sieht jetzt aus wie eine alte Spielkonsole: Pixelschriften, eckige Pixel-Rahmen und Stufen-Schatten." },
+      { art: "neu", text: "Die Landschaften der Jahreszeiten, das Logo und die Girlande sind jetzt aus groben Pixeln gebaut." },
+      { art: "neu", text: "Schnee, Blüten, Laub und Seifenblasen fallen als Pixel." },
+      { art: "neu", text: "Röhrenbildschirm-Effekt mit feinen Linien, blinkende Knöpfe und Sticker." }
+    ]
+  },
+  {
     version: "1.5.0",
     datum: "2026-12-04",
     titel: "Mehr Platz, mehr Spiel",

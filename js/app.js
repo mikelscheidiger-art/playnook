@@ -81,8 +81,10 @@
   /* Letzte Reihe des Rasters mit "Kommt bald"-Kisten auffüllen, damit nichts leer wirkt */
   function rasterFuellen() {
     for (const r of document.querySelectorAll(".raster[data-fuellen]")) {
-      for (const p of r.querySelectorAll(".platzhalter")) p.remove();
       const spalten = getComputedStyle(r).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+      if (r.dataset.spalten === String(spalten)) continue; // nichts geändert
+      r.dataset.spalten = spalten;
+      for (const p of r.querySelectorAll(".platzhalter")) p.remove();
       let zellen = 0;
       for (const k of r.children) zellen += k.classList.contains("gross") ? 4 : 1;
       const reihen = Math.max(Math.ceil(zellen / spalten), r.querySelector(".gross") ? 2 : 1);
