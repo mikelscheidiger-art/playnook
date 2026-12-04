@@ -16,6 +16,7 @@ playnook/
 ├── data/supabase.sql     Tabelle + Regeln für die Datenbank
 ├── data/einstellungen.js Name der Seite und Saison-Design (Weihnachten an/aus)
 ├── data/spiele.js        Der Spielekatalog: hier stehen alle Spiele
+├── data/versionen.js     Versionen und Änderungen (Seite "Neuigkeiten")
 ├── sdk/spiel-sdk.js      Verbindung zwischen Spiel und Plattform
 ├── thumbs/               Vorschaubilder der Spiele (quadratisch)
 └── games/
@@ -60,6 +61,28 @@ Rechtsklick auf `index.html` → "Open with Live Server". Dann lädt die Seite b
 ```
 
 Fertig. Das Spiel erscheint automatisch auf der Startseite, in seinen Kategorien und in der Suche.
+
+## Version und Neuigkeiten
+
+Unten auf jeder Seite steht die aktuelle Version. Ein Klick darauf öffnet die Seite **Neuigkeiten** (`#/neuigkeiten`)
+mit allen Versionen und Änderungen. Besucher, die die neueste Version noch nicht angeschaut haben, sehen dort ein „Neu“-Schild.
+
+Bei jeder Änderung einen neuen Eintrag **zuoberst** in `data/versionen.js` einfügen:
+
+```js
+{
+  version: "1.4.0",
+  datum: "2026-12-20",
+  titel: "Kurzer Titel",
+  aenderungen: [
+    { art: "neu",    text: "Was ist dazugekommen?" },
+    { art: "besser", text: "Was wurde verbessert?" },
+    { art: "fix",    text: "Welcher Fehler wurde behoben?" }
+  ]
+},
+```
+
+Faustregel: neue Spiele oder Funktionen = mittlere Zahl erhöhen (1.3.0 → 1.4.0), nur Fehler behoben = letzte Zahl (1.3.0 → 1.3.1).
 
 ## Login und Speichern in der Cloud (Supabase)
 
