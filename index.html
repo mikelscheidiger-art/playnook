@@ -50,6 +50,11 @@
         <span class="nur-gross">Favoriten</span>
         <span class="zahl" id="favZahl" hidden>0</span>
       </a>
+
+      <button class="kopf-knopf konto" id="kontoKnopf" type="button" aria-label="Anmelden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <span class="nur-gross">Anmelden</span>
+      </button>
     </div>
     <svg class="girlande" id="girlande" aria-hidden="true"></svg>
   </header>
@@ -79,11 +84,14 @@
   <canvas id="schnee" aria-hidden="true"></canvas>
   <canvas id="konfetti" aria-hidden="true"></canvas>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="konto-dialog" id="kontoDialog" aria-label="Konto"></dialog>
 
   <script src="data/einstellungen.js"></script>
   <script src="data/spiele.js"></script>
   <script src="js/speicher.js"></script>
   <script src="js/deko.js"></script>
   <script src="js/app.js"></script>
+  <script src="data/supabase.js"></script>
+  <script src="js/konto.js"></script>
 </body>
 </html>

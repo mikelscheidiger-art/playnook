@@ -2,8 +2,8 @@
   Speicher
   --------
   Speichert Favoriten, "Zuletzt gespielt" und Highscores im Browser (localStorage).
-  In Phase 3 ersetzt du die Innereien durch Aufrufe an dein Backend –
-  der Rest der Plattform muss dann nicht geändert werden.
+  Ist man angemeldet, schickt js/konto.js jede Änderung zusätzlich in die Cloud
+  (über beimSichern) und lädt beim Anmelden den Spielstand von dort (über ersetzen).
 */
 window.Speicher = (function () {
   "use strict";
@@ -17,17 +17,36 @@ window.Speicher = (function () {
     return {};
   }
 
-  var daten = laden();
-  daten.favoriten = daten.favoriten || [];
-  daten.zuletzt = daten.zuletzt || [];
-  daten.rekorde = daten.rekorde || {};
-  daten.gespielt = daten.gespielt || {};
-
-  function sichern() {
-    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); } catch (e) { /* egal */ }
+  function vervollstaendigen(d) {
+    d = d && typeof d === "object" ? d : {};
+    return {
+      favoriten: Array.isArray(d.favoriten) ? d.favoriten : [],
+      zuletzt: Array.isArray(d.zuletzt) ? d.zuletzt : [],
+      rekorde: d.rekorde && typeof d.rekorde === "object" ? d.rekorde : {},
+      gespielt: d.gespielt && typeof d.gespielt === "object" ? d.gespielt : {}
+    };
   }
 
+  var daten = vervollstaendigen(laden());
+  var beobachter = [];
+
+  function sichern(stumm) {
+    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); } catch (e) { /* egal */ }
+    if (!stumm) beobachter.forEach(function (f) { f(alle()); });
+  }
+
+  function alle() { return JSON.parse(JSON.stringify(daten)); }
+
   return {
+    /* Für die Cloud-Synchronisierung (js/konto.js) */
+    alle: alle,
+    ersetzen: function (neu) {
+      daten = vervollstaendigen(neu);
+      sichern(true);
+      window.dispatchEvent(new CustomEvent("speicher-geaendert"));
+    },
+    beimSichern: function (f) { beobachter.push(f); },
+
     favoriten: function () { return daten.favoriten.slice(); },
     istFavorit: function (id) { return daten.favoriten.indexOf(id) !== -1; },
     favoritUmschalten: function (id) {

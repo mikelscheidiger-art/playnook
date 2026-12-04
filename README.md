@@ -11,6 +11,9 @@ playnook/
 ├── js/app.js             Logik: Startseite, Suche, Kategorien, Spielseite
 ├── js/deko.js            Hero-Szene mit Parallax, Lichterkette, Schnee, Konfetti, 3D-Kacheln
 ├── js/speicher.js        Favoriten, Zuletzt gespielt, Rekorde (im Browser)
+├── js/konto.js           Login (E-Mail/Passwort, Google) und Speichern in der Cloud
+├── data/supabase.js      Zugangsdaten für Supabase (Project URL + anon Key)
+├── data/supabase.sql     Tabelle + Regeln für die Datenbank
 ├── data/einstellungen.js Name der Seite und Saison-Design (Weihnachten an/aus)
 ├── data/spiele.js        Der Spielekatalog: hier stehen alle Spiele
 ├── sdk/spiel-sdk.js      Verbindung zwischen Spiel und Plattform
@@ -51,6 +54,23 @@ Rechtsklick auf `index.html` → "Open with Live Server". Dann lädt die Seite b
 ```
 
 Fertig. Das Spiel erscheint automatisch auf der Startseite, in seinen Kategorien und in der Suche.
+
+## Login und Speichern in der Cloud (Supabase)
+
+Ohne Einrichtung ist das Login ausgeschaltet, alles wird nur im Browser gespeichert.
+
+1. Auf [supabase.com](https://supabase.com) kostenlos ein Projekt erstellen.
+2. **SQL Editor → New query**: Inhalt von `data/supabase.sql` einfügen → **Run**.
+3. **Project Settings → API**: *Project URL* und *anon public* Key in `data/supabase.js` eintragen.
+   (Niemals den `service_role`/`secret` Key verwenden!)
+4. **Authentication → URL Configuration**: *Site URL* und *Redirect URLs* auf
+   `https://<dein-name>.github.io/playnook/` setzen (für lokales Testen zusätzlich z.B. `http://127.0.0.1:5500/`).
+5. Optional **Google-Login**: In der Google Cloud Console einen OAuth-Client (Web) erstellen,
+   als Redirect-URI `https://<projekt>.supabase.co/auth/v1/callback` eintragen und
+   Client-ID + Secret in Supabase unter **Authentication → Providers → Google** einfügen.
+
+Beim Anmelden werden die Daten aus dem Browser mit dem Konto zusammengeführt
+(Favoriten vereint, jeweils der höhere Rekord gewinnt).
 
 ## Das SDK
 
@@ -100,7 +120,7 @@ git push -u origin main
 - [x] **Phase 1:** Plattform mit Startseite, Kategorien, Suche, Spielseite, Favoriten, Rekorden
 - [x] **Phase 2:** SDK für Spiele
 - [ ] Eigene grössere Spiele hinzufügen
-- [ ] **Phase 3:** Backend (Accounts, Highscore-Ranglisten, Favoriten auf allen Geräten)
-      → `js/speicher.js` und `data/spiele.js` durch API-Aufrufe ersetzen
+- [x] **Phase 3a:** Accounts mit Supabase, Favoriten und Rekorde auf allen Geräten
+- [ ] **Phase 3b:** Highscore-Ranglisten
 - [ ] **Phase 4:** GitHub Actions, eigene Domain, Docker für das Backend
 - [ ] **Phase 5:** PWA (als App installierbar), Statistiken

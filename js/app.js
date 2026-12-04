@@ -218,14 +218,14 @@
   }
 
   /* ---------- Router mit Seitenübergang ---------- */
-  function zeichneRoute() {
+  function zeichneRoute(ohneScrollen) {
     const h = location.hash;
     const m = h.match(/^#\/spiel\/([\w-]+)/);
     if (m) spielseite(m[1]);
     else if (h === "#/favoriten") favoritenSeite();
     else startseite();
     favZahl();
-    window.scrollTo(0, 0);
+    if (ohneScrollen !== true) window.scrollTo(0, 0);
   }
   function route() {
     if (document.startViewTransition && !D.ruhig) document.startViewTransition(zeichneRoute);
@@ -352,6 +352,25 @@
     })(t0);
     el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
   }
+
+  /* Spielstand wurde beim Anmelden/Abmelden ausgetauscht (js/konto.js) */
+  window.addEventListener("speicher-geaendert", () => {
+    if (aktuellesSpiel) {
+      // Spielseite nicht neu zeichnen, sonst würde das laufende Spiel neu starten
+      const fav = S.istFavorit(aktuellesSpiel);
+      const k = $("#favKnopf");
+      if (k) {
+        k.classList.toggle("an", fav);
+        k.setAttribute("aria-pressed", fav);
+        k.querySelector("span").textContent = fav ? "Favorit" : "Merken";
+      }
+      const r = $("#rekord"), n = $("#runden");
+      if (r) r.textContent = S.rekord(aktuellesSpiel);
+      if (n) n.textContent = S.anzahlGespielt(aktuellesSpiel);
+      favZahl();
+    } else zeichneRoute(true);
+  });
+  window.addEventListener("playnook-meldung", (e) => meldung(e.detail));
 
   let toastTimer;
   function meldung(text, gold) {

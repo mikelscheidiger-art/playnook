@@ -258,3 +258,34 @@ body:not(.saison-weihnachten) .geschenk { display: none; }
 .fuss a:hover { color: var(--rot); }
 .fuss-unten { max-width: 1320px; margin: 0 auto; padding: 16px max(4vw, 16px) 32px; color: var(--leise); font-size: 14px; border-top: 1px solid var(--linie); }
 @media (max-width: 640px) { .fuss-innen { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fuss-marke { grid-column: 1 / -1; } }
+
+/* ---------- Konto / Login ---------- */
+.kopf-knopf.konto { cursor: pointer; }
+.kopf-knopf.konto.angemeldet { background: color-mix(in srgb, var(--tanne) 14%, var(--flaeche)); border-color: color-mix(in srgb, var(--tanne) 45%, var(--linie)); }
+.kopf-knopf.konto.angemeldet svg { color: var(--tanne); }
+.kopf-knopf.konto span { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.konto-dialog { width: min(420px, calc(100% - 32px)); padding: 0; border: 1px solid var(--linie); border-radius: 26px; background: var(--flaeche); color: var(--ink); box-shadow: 0 30px 80px var(--schatten); }
+.konto-dialog[open] { animation: aufploppen .3s var(--feder); }
+.konto-dialog::backdrop { background: rgba(8, 16, 41, .55); backdrop-filter: blur(4px); }
+.dialog-innen { position: relative; display: grid; gap: 14px; padding: 30px 28px 26px; }
+.dialog-innen h2 { margin: 0; font-size: 28px; }
+.dialog-text { margin: -6px 0 0; color: var(--leise); }
+.dialog-text.klein { font-size: 14px; margin: 0; }
+.dialog-zu { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--flaeche-2); font-size: 24px; line-height: 1; cursor: pointer; }
+.dialog-zu:hover { background: var(--linie); }
+.knopf.google { width: 100%; height: 50px; background: var(--flaeche); }
+.knopf.google svg { width: 22px; height: 22px; }
+.trenner { display: flex; align-items: center; gap: 12px; color: var(--leise); font-size: 14px; }
+.trenner::before, .trenner::after { content: ""; flex: 1; height: 1px; background: var(--linie); }
+#kontoForm, #passwortForm { display: grid; gap: 12px; }
+.dialog-innen label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
+.dialog-innen input { height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--linie); background: var(--bg); font-size: 16px; font-weight: 400; }
+.dialog-innen input:focus { border-color: var(--rot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rot) 16%, transparent); outline: none; }
+.dialog-innen .knopf-gross { justify-content: center; border: 0; cursor: pointer; margin-top: 4px; }
+.dialog-fehler { margin: 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--rot) 12%, transparent); color: light-dark(var(--rot-dunkel), #ff9aa2); font-size: 14px; font-weight: 600; }
+.dialog-wechsel { margin: 0; text-align: center; color: var(--leise); font-size: 14px; line-height: 1.9; }
+.dialog-wechsel button { border: 0; background: none; padding: 0; color: var(--rot); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.konto-werte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.konto-werte span { display: grid; place-items: center; padding: 14px 6px; border-radius: 16px; background: var(--flaeche-2); color: var(--leise); font-size: 13px; font-weight: 600; }
+.konto-werte b { font: 800 26px "Outfit", sans-serif; color: var(--ink); }
+.dialog-innen > .knopf { justify-self: start; }
