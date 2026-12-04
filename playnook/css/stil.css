@@ -1,0 +1,260 @@
+/* VOICE   Occasion: festliche Spielhalle, modern, lebendig, verspielt im Detail
+   IDEA    das Schaufenster eines Spielzeugladens in einer verschneiten Winternacht
+   PICTURE Nachthimmel-Band mit Parallax-Ebenen, davor das Spiel der Woche als 3D-Karte
+   COLOUR  Schneeweiss bzw. Nachtblau als Grund, Weihnachtsrot als Aktion, Gold für Neues, Tannengrün
+   TYPE    Outfit (Titel) + Plus Jakarta Sans (Text)
+   LAYOUT  Kopfzeile, Lichterkette, Hero, Kachelraster, Kategorien; Handy: alles gestapelt */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f7fb, #0a0f1e);
+  --flaeche: light-dark(#ffffff, #141b2e);
+  --flaeche-2: light-dark(#eef2f9, #1b2338);
+  --linie: light-dark(#e2e8f2, #242d45);
+  --ink: light-dark(#0f172a, #eef2ff);
+  --leise: light-dark(#5b6478, #9aa4bd);
+  --schatten: light-dark(rgba(15, 23, 42, .1), rgba(0, 0, 0, .45));
+  --rot: #e63946;
+  --rot-dunkel: #b81f2b;
+  --gold: #f4c152;
+  --tanne: #1f7a5c;
+  --radius: 20px;
+  --feder: cubic-bezier(.34, 1.56, .64, 1);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { height: 100%; scroll-padding-top: 110px; }
+body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font: 16px/1.55 "Plus Jakarta Sans", system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .logo { font-family: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: -.02em; line-height: 1.08; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Seitenübergang (View Transitions) */
+::view-transition-old(root) { animation: raus .22s ease both; }
+::view-transition-new(root) { animation: rein .35s ease both; }
+@keyframes raus { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes rein { from { opacity: 0; transform: translateY(12px); } }
+@keyframes aufploppen { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+
+/* ---------- Kopfzeile ---------- */
+.kopf { position: sticky; top: 0; z-index: 25; background: color-mix(in srgb, var(--flaeche) 80%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
+.kopf-innen { display: flex; align-items: center; gap: 14px; max-width: 1320px; margin: 0 auto; padding: 12px max(4vw, 16px); }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 27px; font-weight: 800; text-decoration: none; flex: none; }
+.logo svg { width: 44px; height: 44px; overflow: visible; }
+.logo-pad, .hut { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .4s var(--feder); }
+.logo:hover .logo-pad { transform: rotate(-8deg) scale(1.06); }
+.logo:hover .hut { transform: rotate(-14deg) translateY(-3px); }
+.hut { display: none; }
+.saison-weihnachten .hut { display: inline; }
+.suche { flex: 1; max-width: 480px; margin-left: auto; position: relative; }
+.suche input { width: 100%; height: 46px; padding: 0 44px 0 46px; font-size: 16px; border-radius: 999px; border: 1.5px solid var(--linie); background: var(--bg); transition: border-color .15s, box-shadow .2s; }
+.suche input:focus { border-color: var(--rot); box-shadow: 0 0 0 5px color-mix(in srgb, var(--rot) 16%, transparent); outline: none; }
+.suche > svg { position: absolute; left: 16px; top: 13px; width: 20px; height: 20px; color: var(--leise); pointer-events: none; }
+.suche kbd { position: absolute; right: 14px; top: 11px; min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--leise); font: 700 13px "Plus Jakarta Sans", sans-serif; }
+.suche:focus-within kbd { opacity: 0; }
+.vorschlaege { position: absolute; top: calc(100% + 8px); left: 0; right: 0; padding: 8px; border-radius: 18px; background: var(--flaeche); border: 1px solid var(--linie); box-shadow: 0 20px 50px var(--schatten); animation: aufploppen .25s var(--feder); }
+.vorschlag { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; text-decoration: none; }
+.vorschlag img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
+.vorschlag b { display: block; }
+.vorschlag small { color: var(--leise); }
+.vorschlag.aktiv, .vorschlag:hover { background: var(--flaeche-2); }
+.kein-treffer { margin: 0; padding: 12px; color: var(--leise); }
+.kopf-knopf { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--linie); background: var(--flaeche); font-weight: 700; text-decoration: none; flex: none; transition: border-color .15s, transform .15s; }
+.kopf-knopf svg { width: 20px; height: 20px; color: var(--rot); }
+.kopf-knopf:hover { border-color: var(--rot); transform: translateY(-1px); }
+.zahl { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--rot); color: #fff; font-size: 12px; font-weight: 800; border: 2px solid var(--flaeche); }
+@media (max-width: 640px) {
+  .kopf-innen { flex-wrap: wrap; gap: 10px; }
+  .suche { order: 3; flex-basis: 100%; max-width: none; }
+  .logo { font-size: 24px; }
+  .kopf-knopf { margin-left: auto; width: 46px; padding: 0; justify-content: center; }
+  .nur-gross { display: none; }
+  .suche kbd { display: none; }
+}
+
+/* Lichterkette */
+.girlande { display: none; height: 30px; width: 100%; margin-bottom: -30px; position: relative; pointer-events: none; }
+.saison-weihnachten .girlande { display: block; }
+.girlande .birne { animation: funkeln 2.4s ease-in-out infinite; }
+@keyframes funkeln { 0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px currentColor); } 50% { opacity: .35; filter: none; } }
+
+main { max-width: 1320px; margin: 0 auto; padding: 34px max(4vw, 16px) 64px; }
+.abschnitt { margin-top: 44px; }
+.abschnitt h2, .seite-kopf h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; margin: 0 0 16px; }
+.abschnitt h2 svg, .seite-kopf h1 svg { width: 26px; height: 26px; color: var(--rot); flex: none; }
+.seite-kopf { margin-top: 8px; }
+.seite-kopf h1 { font-size: clamp(32px, 4vw, 44px); }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: 32px; padding: 52px clamp(22px, 4vw, 60px) 104px; border-radius: 30px; color: #fff; background: linear-gradient(180deg, #060c22 0%, #122150 60%, #27407f 100%); box-shadow: 0 30px 60px -30px rgba(8, 16, 41, .6); animation: aufploppen .6s ease both; }
+.hero .szene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.hero .szene g { transition: transform .1s linear; }
+.funkel { animation: funkeln-stern 3s ease-in-out infinite; }
+@keyframes funkeln-stern { 50% { opacity: .1; } }
+.nordlicht { animation: wehen 9s ease-in-out infinite alternate; transform-origin: center; }
+@keyframes wehen { from { transform: translateX(-30px) scaleY(.9); opacity: .7; } to { transform: translateX(40px) scaleY(1.15); opacity: 1; } }
+.sternschnuppe { opacity: 0; animation: schnuppe 9s ease-in 2s infinite; }
+@keyframes schnuppe { 0% { opacity: 0; transform: translate(120px, 30px) rotate(18deg); } 3% { opacity: 1; } 10% { opacity: 0; transform: translate(560px, 170px) rotate(18deg); } 100% { opacity: 0; transform: translate(560px, 170px) rotate(18deg); } }
+.fenster { animation: flackern 4s ease-in-out infinite; }
+@keyframes flackern { 50% { fill: #ffb347; } }
+.hero-text { max-width: 560px; }
+.hero-text > * { animation: aufploppen .6s var(--feder) both; }
+.hero-text > :nth-child(2) { animation-delay: .08s; }
+.hero-text > :nth-child(3) { animation-delay: .16s; }
+.hero-text > :nth-child(4) { animation-delay: .24s; }
+.marke { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); font-size: 14px; font-weight: 700; backdrop-filter: blur(6px); }
+.marke i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); animation: puls 1.6s ease-in-out infinite; }
+@keyframes puls { 50% { transform: scale(1.6); opacity: .6; } }
+.hero h1 { font-size: clamp(40px, 5.4vw, 68px); font-weight: 800; margin: 16px 0 12px; text-wrap: balance; background: linear-gradient(180deg, #fff 40%, #c9d6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { margin: 0 0 26px; color: #d6defa; font-size: 17px; max-width: 46ch; }
+.hero-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; }
+.hero-rekord { display: inline-flex; align-items: center; gap: 8px; color: #d6defa; font-weight: 600; }
+.hero-rekord svg { width: 20px; height: 20px; color: var(--gold); }
+.hero-rekord b { color: #fff; }
+
+.knopf-gross { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 30px; border-radius: 999px; background: linear-gradient(180deg, #ff5a66, var(--rot)); color: #fff; font-weight: 800; font-size: 18px; text-decoration: none; box-shadow: 0 7px 0 var(--rot-dunkel), 0 14px 30px rgba(230, 57, 70, .45); transition: transform .15s var(--feder), box-shadow .15s; }
+.knopf-gross::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); animation: glanz-lauf 3.5s ease-in-out 1.2s infinite; }
+@keyframes glanz-lauf { 0%, 60% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+.knopf-gross:hover { transform: translateY(-3px) scale(1.03); }
+.knopf-gross:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--rot-dunkel), 0 6px 14px rgba(230, 57, 70, .4); }
+.knopf-gross svg { width: 22px; height: 22px; }
+.knopf-gross.klein { height: 48px; font-size: 16px; padding: 0 22px; }
+
+.hero-bild { position: relative; justify-self: center; width: min(100%, 370px); aspect-ratio: 1; border-radius: 30px; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(3deg); box-shadow: 0 0 0 6px rgba(255, 255, 255, .92), 0 30px 60px rgba(0, 0, 0, .5); animation: schweben 5s ease-in-out infinite; }
+.hero-bild img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 30px; }
+@keyframes schweben { 50% { translate: 0 -10px; } }
+.hero-play { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 30px; background: rgba(8, 16, 41, .35); opacity: 0; transition: opacity .2s; }
+.hero-play svg { width: 84px; height: 84px; padding: 22px 18px 22px 26px; border-radius: 50%; background: #fff; color: var(--rot); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); transform: scale(.7); transition: transform .3s var(--feder); }
+.hero-bild:hover .hero-play { opacity: 1; }
+.hero-bild:hover .hero-play svg { transform: scale(1); }
+.glanz { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .45), transparent 55%); opacity: 0; transition: opacity .2s; mix-blend-mode: soft-light; }
+.hero-bild:hover .glanz, .karte:hover .glanz, .kat-kachel:hover .glanz { opacity: 1; }
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 30px 20px 150px; }
+  .hero-bild { order: -1; width: min(72%, 270px); }
+}
+
+/* ---------- Chips ---------- */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 18px; margin: 0 -2px; scrollbar-width: none; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border-radius: 999px; border: 1.5px solid var(--linie); background: var(--flaeche); font-weight: 700; cursor: pointer; transition: border-color .15s, background .2s, color .2s, transform .2s var(--feder); }
+.chip svg { width: 19px; height: 19px; color: var(--rot); transition: color .2s; }
+.chip:hover { border-color: var(--rot); transform: translateY(-2px); }
+.chip:active { transform: scale(.95); }
+.chip.an { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip.an svg { color: var(--gold); }
+
+/* ---------- Kacheln ---------- */
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; }
+@media (max-width: 600px) { .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.reihe { display: flex; gap: 18px; overflow-x: auto; padding: 4px 4px 14px; margin: 0 -4px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.reihe .karte { flex: 0 0 170px; scroll-snap-align: start; }
+.karte { position: relative; display: block; text-decoration: none; perspective: 700px; animation: aufploppen .5s var(--feder) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.karte-bild { position: relative; display: block; aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; background: var(--farbe); box-shadow: 0 2px 4px var(--schatten), 0 8px 20px var(--schatten); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease, box-shadow .25s ease; }
+.karte-bild img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.karte:hover .karte-bild, .karte:focus-visible .karte-bild { transform: translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); box-shadow: 0 0 0 3px var(--farbe), 0 22px 40px color-mix(in srgb, var(--farbe) 45%, transparent); }
+.karte:hover img { transform: scale(1.08); }
+.karte .name { display: block; padding: 10px 4px 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
+.karte:hover .name { color: var(--rot); }
+.badge { position: absolute; top: 12px; left: 12px; z-index: 3; padding: 3px 11px; border-radius: 999px; background: var(--gold); color: #3a2600; font-size: 13px; font-weight: 800; box-shadow: 0 3px 10px rgba(0, 0, 0, .2); }
+.saison-weihnachten .karte-bild::before { content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 16px; background: radial-gradient(circle at 50% 100%, #fff 6px, transparent 6.5px) 0 4px / 22px 12px repeat-x, linear-gradient(#fff, #fff) 0 0 / 100% 7px no-repeat; filter: drop-shadow(0 2px 2px rgba(15, 23, 42, .18)); pointer-events: none; }
+
+/* Platzhalter: Geschenk, das beim Darüberfahren aufgeht */
+.platzhalter { display: grid; place-items: center; align-content: center; gap: 8px; aspect-ratio: 1; border-radius: var(--radius); border: 1.5px dashed var(--linie); color: var(--leise); font-weight: 700; font-size: 14px; text-align: center; padding: 10px; background: color-mix(in srgb, var(--flaeche) 60%, transparent); animation: aufploppen .5s var(--feder) both; animation-delay: calc(var(--i, 0) * 50ms); transition: border-color .2s, background .2s; }
+.platzhalter:hover { border-color: var(--gold); background: var(--flaeche); }
+.geschenk { width: 46%; max-width: 84px; overflow: visible; }
+.geschenk .deckel { transition: transform .45s var(--feder); transform-origin: 70px 30px; transform-box: view-box; }
+.platzhalter:hover .deckel { transform: translateY(-10px) rotate(12deg); }
+body:not(.saison-weihnachten) .geschenk { display: none; }
+.leer { color: var(--leise); }
+.leer-box { display: grid; justify-items: start; gap: 6px; padding: 28px; border-radius: var(--radius); background: var(--flaeche); border: 1px solid var(--linie); max-width: 560px; }
+.leer-box > svg { width: 40px; height: 40px; color: var(--rot); }
+.leer-box p { margin: 0 0 12px; color: var(--leise); }
+
+/* ---------- Kategorie-Kacheln ---------- */
+.kat-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+@media (max-width: 600px) { .kat-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kat-kachel { position: relative; overflow: hidden; display: grid; justify-items: start; gap: 2px; padding: 18px; min-height: 130px; border: 0; border-radius: var(--radius); text-align: left; cursor: pointer; color: #fff; background: linear-gradient(135deg, var(--farbe), color-mix(in srgb, var(--farbe) 60%, #000)); box-shadow: 0 10px 24px -10px var(--farbe); transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease, box-shadow .25s; animation: aufploppen .5s var(--feder) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.kat-kachel:hover { box-shadow: 0 18px 34px -10px var(--farbe); }
+.kat-kachel:active { transform: scale(.97); }
+.kat-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 10px; border-radius: 14px; background: rgba(255, 255, 255, .2); transition: transform .35s var(--feder); }
+.kat-icon svg { width: 26px; height: 26px; }
+.kat-kachel:hover .kat-icon { transform: rotate(-10deg) scale(1.12); }
+.kat-name { font: 700 20px "Outfit", sans-serif; }
+.kat-zahl { font-size: 14px; opacity: .85; }
+.kat-kachel::after { content: ""; position: absolute; right: -30px; bottom: -40px; width: 130px; height: 130px; border-radius: 50%; background: rgba(255, 255, 255, .12); transition: transform .4s var(--feder); }
+.kat-kachel:hover::after { transform: scale(1.3); }
+
+/* ---------- Spielseite ---------- */
+.spielbereich { display: grid; gap: 16px; }
+.buehne { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 78vh; border-radius: 26px; overflow: hidden; background: #081029; box-shadow: 0 30px 60px -20px rgba(8, 16, 41, .55); animation: aufploppen .45s ease both; }
+.buehne iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .4s; }
+.buehne.laeuft iframe { opacity: 1; }
+.buehne:fullscreen { border-radius: 0; max-height: none; }
+@media (max-width: 600px) { .buehne { aspect-ratio: 3 / 4; } }
+.cover { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0; border: 0; cursor: pointer; background: #081029; overflow: hidden; transition: opacity .4s, transform .4s; }
+.buehne.laeuft .cover { opacity: 0; transform: scale(1.05); pointer-events: none; }
+.cover-hg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(30px) brightness(.55) saturate(1.3); transform: scale(1.1); }
+.cover-mitte { position: relative; display: grid; justify-items: center; gap: 14px; }
+.cover-bild { width: clamp(110px, 18vw, 180px); aspect-ratio: 1; border-radius: 26px; object-fit: cover; box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 20px 40px rgba(0, 0, 0, .45); transition: transform .35s var(--feder); }
+.cover:hover .cover-bild { transform: scale(1.06) rotate(-2deg); }
+.cover-titel { color: #fff; font: 800 clamp(24px, 3vw, 34px) "Outfit", sans-serif; text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
+.cover-knopf { display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 34px; border-radius: 999px; background: linear-gradient(180deg, #ff5a66, var(--rot)); color: #fff; font: 800 19px "Plus Jakarta Sans", sans-serif; box-shadow: 0 6px 0 var(--rot-dunkel), 0 0 0 0 rgba(230, 57, 70, .6); animation: pulsieren 1.8s ease-out infinite; transition: transform .15s var(--feder); }
+.cover-knopf svg { width: 22px; height: 22px; }
+.cover:hover .cover-knopf { transform: scale(1.06); }
+@keyframes pulsieren { 0% { box-shadow: 0 6px 0 var(--rot-dunkel), 0 0 0 0 rgba(230, 57, 70, .55); } 100% { box-shadow: 0 6px 0 var(--rot-dunkel), 0 0 0 26px rgba(230, 57, 70, 0); } }
+.lader { position: absolute; z-index: 3; left: 50%; bottom: 28px; display: none; gap: 8px; transform: translateX(-50%); }
+.buehne.laedt .lader { display: flex; }
+.lader i { width: 12px; height: 12px; border-radius: 50%; background: #fff; animation: huepfen .6s ease-in-out infinite alternate; }
+.lader i:nth-child(2) { animation-delay: .15s; background: var(--gold); }
+.lader i:nth-child(3) { animation-delay: .3s; background: var(--rot); }
+@keyframes huepfen { to { transform: translateY(-12px); } }
+
+.leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: var(--radius); background: var(--flaeche); border: 1px solid var(--linie); }
+.leiste-titel { display: flex; align-items: center; gap: 14px; }
+.leiste-titel img { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; flex: none; }
+.leiste h1 { font-size: clamp(24px, 3vw, 32px); margin: 0; }
+.kats { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.kats a { padding: 2px 10px; border-radius: 999px; background: var(--flaeche-2); color: var(--leise); font-size: 13px; font-weight: 700; text-decoration: none; transition: background .15s, color .15s; }
+.kats a:hover { background: var(--rot); color: #fff; }
+.werte { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wert { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--leise); white-space: nowrap; font-size: 14px; }
+.wert svg { width: 18px; height: 18px; color: var(--gold); }
+.wert b { color: var(--ink); font-size: 22px; margin-left: 2px; font-variant-numeric: tabular-nums; font-family: "Outfit", sans-serif; display: inline-block; }
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--linie); background: var(--bg); font-weight: 700; cursor: pointer; transition: border-color .15s, background .2s, color .2s, transform .2s var(--feder); }
+.knopf svg { width: 19px; height: 19px; }
+.knopf:hover { border-color: var(--rot); transform: translateY(-2px); }
+.knopf:active { transform: scale(.94); }
+.knopf.herz svg { color: var(--rot); }
+.knopf.an { background: var(--rot); border-color: var(--rot); color: #fff; }
+.knopf.an svg { color: #fff; }
+.pop { animation: pop .45s var(--feder); }
+@keyframes pop { 40% { transform: scale(1.25); } }
+@media (max-width: 600px) { .knopf { padding: 0 12px; } }
+.info { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.info > div { padding: 4px 22px 18px; border-radius: var(--radius); background: var(--flaeche); border: 1px solid var(--linie); }
+.info h2 { margin: 18px 0 8px; font-size: 19px; }
+.info p { margin: 0; color: var(--leise); }
+@media (max-width: 700px) { .info { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Meldung, Effekte, Fuss ---------- */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140px) scale(.9); padding: 13px 24px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; box-shadow: 0 14px 34px rgba(0, 0, 0, .3); transition: transform .45s var(--feder); z-index: 40; max-width: calc(100% - 32px); text-align: center; }
+.toast.gold { background: linear-gradient(180deg, #ffd66e, var(--gold)); color: #3a2600; }
+.toast.zeigen { transform: translate(-50%, 0) scale(1); }
+#schnee, #konfetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#schnee { z-index: 30; display: none; }
+#konfetti { z-index: 45; }
+.saison-weihnachten.startseite #schnee { display: block; }
+.fuss { margin-top: 20px; background: var(--flaeche); border-top: 1px solid var(--linie); }
+.fuss-innen { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 28px; max-width: 1320px; margin: 0 auto; padding: 40px max(4vw, 16px) 24px; }
+.fuss-marke b { font: 800 24px "Outfit", sans-serif; }
+.fuss p { margin: 8px 0 0; color: var(--leise); max-width: 40ch; }
+.fuss h3 { margin: 4px 0 10px; font-size: 16px; }
+.fuss-innen > div:not(.fuss-marke) { display: grid; align-content: start; gap: 6px; color: var(--leise); }
+.fuss a { text-decoration: none; }
+.fuss a:hover { color: var(--rot); }
+.fuss-unten { max-width: 1320px; margin: 0 auto; padding: 16px max(4vw, 16px) 32px; color: var(--leise); font-size: 14px; border-top: 1px solid var(--linie); }
+@media (max-width: 640px) { .fuss-innen { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fuss-marke { grid-column: 1 / -1; } }

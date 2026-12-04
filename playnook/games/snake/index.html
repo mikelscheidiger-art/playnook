@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --rot: #e63946; --gold: #f4c152; --gruen: #2bb673; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #0b2e23; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #fff; }
+    canvas { display: block; width: 100%; height: 100%; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+    /* Overlays (Menü, Pause, Game over) */
+    .ui { position: fixed; inset: 0; display: grid; place-items: center; padding: 12px; background: radial-gradient(ellipse at center, rgba(6, 24, 18, .55), rgba(6, 24, 18, .85)); animation: einblenden .3s ease both; overflow: auto; }
+    .ui[hidden] { display: none; }
+    @keyframes einblenden { from { opacity: 0; } }
+    .panel { width: min(560px, 100%); padding: clamp(16px, 3vw, 28px); border-radius: 26px; background: rgba(13, 52, 40, .86); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 30px 60px rgba(0, 0, 0, .45); backdrop-filter: blur(10px); text-align: center; animation: hochfedern .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+    @keyframes hochfedern { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+    h1, .gross { font-family: "Outfit", sans-serif; letter-spacing: -.02em; margin: 0; line-height: 1; }
+    h1 { font-size: clamp(34px, 6vw, 52px); font-weight: 800; background: linear-gradient(180deg, #fff, #9ff0c0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .unter { margin: 6px 0 16px; color: #a9d8c0; font-size: 14px; }
+    .modi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .modus { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 12px; border-radius: 16px; border: 2px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); text-align: left; transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), border-color .15s, background .15s; }
+    .modus:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .3); }
+    .modus.an { border-color: var(--gold); background: rgba(244, 193, 82, .12); }
+    .modus svg { grid-row: span 2; width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, .1); }
+    .modus.an svg { background: var(--gold); color: #3a2600; }
+    .modus b { font-family: "Outfit", sans-serif; font-size: 17px; }
+    .modus small { color: #a9d8c0; font-size: 12.5px; line-height: 1.3; }
+    .modus .best { position: absolute; top: 8px; right: 10px; font-size: 11.5px; font-weight: 800; color: var(--gold); }
+    .stufen { display: inline-flex; gap: 4px; margin: 16px 0; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .25); }
+    .stufe { height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; font-size: 14px; color: #cfe9dc; transition: background .2s, color .2s; }
+    .stufe.an { background: #fff; color: #0b2e23; }
+    .start { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 200px; height: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #ff5a66, var(--rot)); color: #fff; font-weight: 800; font-size: 18px; box-shadow: 0 6px 0 #b81f2b; transition: transform .15s cubic-bezier(.34, 1.56, .64, 1); }
+    .start:hover { transform: translateY(-2px) scale(1.03); }
+    .start:active { transform: translateY(4px); box-shadow: 0 2px 0 #b81f2b; }
+    .start svg { width: 20px; height: 20px; }
+    .zweit { height: 54px; padding: 0 24px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, .25); background: transparent; font-weight: 800; font-size: 16px; transition: border-color .15s, transform .15s; }
+    .zweit:hover { border-color: #fff; transform: translateY(-2px); }
+    .tipp { margin: 14px 0 0; color: #86b9a1; font-size: 12.5px; }
+    .knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+    .gross { font-size: clamp(56px, 12vw, 92px); font-weight: 800; margin: 8px 0 2px; color: #fff; text-shadow: 0 6px 24px rgba(43, 182, 115, .5); }
+    .titel-ende { font: 800 26px "Outfit", sans-serif; }
+    .rekord-neu { display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 999px; background: var(--gold); color: #3a2600; font-weight: 800; font-size: 14px; animation: wackeln .8s ease-in-out infinite alternate; }
+    @keyframes wackeln { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.06); } }
+    .statistik { display: flex; justify-content: center; gap: 24px; margin-top: 12px; color: #a9d8c0; font-size: 14px; }
+    .statistik b { display: block; color: #fff; font: 800 22px "Outfit", sans-serif; }
+    @media (max-width: 460px) {
+      .modi { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+      .modus { padding: 8px 10px; }
+      .modus svg { width: 34px; height: 34px; padding: 7px; }
+      .modus small { display: none; }
+      .modus svg { grid-row: auto; }
+      .unter { margin-bottom: 10px; }
+      .stufen { margin: 12px 0; }
+    }
+    @media (max-height: 480px) and (min-width: 461px) { .modus small { display: none; } .modus svg { grid-row: auto; } .unter { display: none; } .stufen { margin: 10px 0; } }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- Menü -->
+  <div class="ui" id="menu">
+    <div class="panel">
+      <h1>Snake</h1>
+      <p class="unter">Wähle einen Modus und los geht's</p>
+      <div class="modi" id="modi"></div>
+      <div class="stufen" id="stufen" role="radiogroup" aria-label="Tempo">
+        <button class="stufe" data-stufe="langsam">Langsam</button>
+        <button class="stufe" data-stufe="normal">Normal</button>
+        <button class="stufe" data-stufe="schnell">Schnell</button>
+      </div>
+      <div><button class="start" id="los"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>Spielen</button></div>
+      <p class="tipp">Pfeiltasten oder WASD · auf dem Handy wischen · P für Pause</p>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div class="ui" id="pause" hidden>
+    <div class="panel">
+      <h1>Pause</h1>
+      <div class="knoepfe">
+        <button class="start" id="weiter">Weiter</button>
+        <button class="zweit" id="zumMenu1">Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game over -->
+  <div class="ui" id="ende" hidden>
+    <div class="panel">
+      <div class="titel-ende" id="endeTitel">Game over</div>
+      <div class="gross" id="endePunkte">0</div>
+      <div id="endeRekord"></div>
+      <div class="statistik">
+        <span><b id="endeLaenge">0</b>Länge</span>
+        <span><b id="endeAepfel">0</b>Äpfel</span>
+        <span><b id="endeBest">0</b>Bester</span>
+      </div>
+      <div class="knoepfe">
+        <button class="start" id="nochmal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>Nochmal</button>
+        <button class="zweit" id="zumMenu2">Menü</button>
+      </div>
+      <p class="tipp">Leertaste = nochmal · Esc = Menü</p>
+    </div>
+  </div>
+
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script>
+  {
+    /* =====================================================
+       Einstellungen
+       ===================================================== */
+    const N = 20;                    // Spielfeld N x N
+    const HUD = 56;                  // Platz oben für Punkte
+    const ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const MODI = {
+      klassisch: { name: "Klassisch", text: "Wände sind tödlich. Der Original-Snake.", waende: true, steine: false, zeit: 0,
+        icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h5v-3"/>' },
+      endlos: { name: "Ohne Wände", text: "Am Rand kommst du auf der anderen Seite raus.", waende: false, steine: false, zeit: 0,
+        icon: '<path d="M4 12h16M16 8l4 4-4 4M8 8l-4 4 4 4"/>' },
+      steine: { name: "Hindernisse", text: "Steine im Feld. Alle 3 Äpfel kommt ein neuer dazu.", waende: true, steine: true, zeit: 0,
+        icon: '<path d="M5 18l3-8 4 3 3-6 4 11z"/>' },
+      zeit: { name: "Zeitrennen", text: "60 Sekunden. Goldäpfel geben +5 Sekunden.", waende: false, steine: false, zeit: 60,
+        icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>' }
+    };
+    const STUFEN = {
+      langsam: { takt: 0.165, min: 0.1, punkte: 5 },
+      normal: { takt: 0.125, min: 0.07, punkte: 10 },
+      schnell: { takt: 0.09, min: 0.05, punkte: 15 }
+    };
+
+    /* Gespeicherte Bestwerte pro Modus und Stufe */
+    let speicher = { best: {}, modus: "klassisch", stufe: "normal" };
+    try { Object.assign(speicher, JSON.parse(localStorage.getItem("playnook-snake")) || {}); } catch (e) {}
+    const sichern = () => { try { localStorage.setItem("playnook-snake", JSON.stringify(speicher)); } catch (e) {} };
+    const bestKey = () => `${modus}-${stufe}`;
+    let modus = MODI[speicher.modus] ? speicher.modus : "klassisch";
+    let stufe = STUFEN[speicher.stufe] ? speicher.stufe : "normal";
+
+    /* =====================================================
+       Canvas und Grösse
+       ===================================================== */
+    const c = document.getElementById("c");
+    const x = c.getContext("2d");
+    let cw, ch, z, ox, oy;
+    function groesse() {
+      const d = window.devicePixelRatio || 1;
+      cw = innerWidth; ch = innerHeight;
+      c.width = cw * d; c.height = ch * d;
+      x.setTransform(d, 0, 0, d, 0, 0);
+      z = Math.max(8, Math.floor(Math.min(cw - 24, ch - HUD - 16) / N));
+      ox = Math.floor((cw - z * N) / 2);
+      oy = Math.floor(HUD + (ch - HUD - z * N) / 2);
+    }
+    addEventListener("resize", groesse);
+    groesse();
+    const px = (gx) => ox + (gx + 0.5) * z;
+    const py = (gy) => oy + (gy + 0.5) * z;
+
+    /* =====================================================
+       Spielzustand
+       ===================================================== */
+    let zustand = "menu";   // menu | countdown | laeuft | pause | sterben | vorbei
+    let schlange, alt, richtung, eingaben, apfel, gold, steine, punkte, aepfel, takt, uhr, zeitRest, wachsen;
+    let countdown = 0, sterbeZeit = 0, wackler = 0, punktePop = 0, blinzeln = 3, zunge = 0, kopfWinkel = 0;
+    let partikel = [], texte = [], schluck = [];
+    const M = () => MODI[modus];
+    const zufallFeld = () => ({ x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) });
+    const belegt = (p) => schlange.some((t) => t.x === p.x && t.y === p.y) || steine.some((s) => s.x === p.x && s.y === p.y) || (apfel && apfel.x === p.x && apfel.y === p.y) || (gold && gold.x === p.x && gold.y === p.y);
+    function freiesFeld(abstandKopf = 0) {
+      for (let i = 0; i < 500; i++) {
+        const p = zufallFeld();
+        if (belegt(p)) continue;
+        if (abstandKopf && Math.abs(p.x - schlange[0].x) + Math.abs(p.y - schlange[0].y) < abstandKopf) continue;
+        return p;
+      }
+      return zufallFeld();
+    }
+
+    function neu(demo) {
+      schlange = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
+      alt = schlange.map((p) => ({ ...p }));
+      richtung = { x: 1, y: 0 }; kopfWinkel = 0;
+      eingaben = []; steine = []; apfel = null; gold = null;
+      punkte = 0; aepfel = 0; wachsen = 0; uhr = 0;
+      takt = demo ? 0.11 : STUFEN[stufe].takt;
+      zeitRest = demo ? 0 : M().zeit;
+      partikel = []; texte = []; schluck = [];
+      if (!demo && M().steine) for (let i = 0; i < 6; i++) steinSetzen();
+      apfel = { ...freiesFeld(3), alter: 0 };
+    }
+    function steinSetzen() {
+      const p = freiesFeld(5);
+      if (p.y === 10 && p.x < 10) return; // Startreihe frei lassen
+      steine.push({ ...p, alter: 0, form: Math.random() });
+    }
+
+    function starten() {
+      speicher.modus = modus; speicher.stufe = stufe; sichern();
+      neu(false);
+      zeigen(null);
+      zustand = "countdown"; countdown = 3;
+      SpielSDK.spielGestartet();
+    }
+
+    /* =====================================================
+       Ein Schritt der Schlange
+       ===================================================== */
+    function schritt(demo) {
+      if (demo) demoLenken();
+      if (eingaben.length) richtung = eingaben.shift();
+      alt = schlange.map((p) => ({ ...p }));
+      let k = { x: schlange[0].x + richtung.x, y: schlange[0].y + richtung.y };
+      const waende = demo ? false : M().waende;
+      if (!waende) { k.x = (k.x + N) % N; k.y = (k.y + N) % N; }
+
+      const isst = apfel && k.x === apfel.x && k.y === apfel.y;
+      const koerper = wachsen > 0 || isst ? schlange : schlange.slice(0, -1);
+      const tot = (waende && (k.x < 0 || k.y < 0 || k.x >= N || k.y >= N)) ||
+        koerper.some((t) => t.x === k.x && t.y === k.y) ||
+        steine.some((s) => s.x === k.x && s.y === k.y);
+      if (tot) { if (demo) { neu(true); return; } sterben(); return; }
+
+      schlange.unshift(k);
+      if (wachsen > 0) wachsen--; else if (!isst) schlange.pop();
+      schluck = schluck.map((i) => i + 1).filter((i) => i < schlange.length);
+
+      if (isst) {
+        aepfel++;
+        const p = STUFEN[stufe].punkte;
+        if (!demo) punkteGeben(p, apfel, "#ff5a66");
+        funken(apfel.x, apfel.y, ["#ff4d5e", "#ff9aa5", "#ffd1d6", "#3aa65a"], 18);
+        schluck.push(0);
+        takt = Math.max(demo ? 0.11 : STUFEN[stufe].min, takt * 0.97);
+        apfel = { ...freiesFeld(2), alter: 0 };
+        if (!demo && M().steine && aepfel % 3 === 0) steinSetzen();
+        if (!demo && !gold && Math.random() < (M().zeit ? 0.35 : 0.22)) gold = { ...freiesFeld(4), alter: 0, dauer: 6 };
+      }
+      if (gold && k.x === gold.x && k.y === gold.y) {
+        wachsen += 2;
+        if (!demo) punkteGeben(STUFEN[stufe].punkte * 5, gold, "#f4c152");
+        if (M().zeit) { zeitRest += 5; texte.push({ x: px(gold.x), y: py(gold.y) - z, text: "+5 s", farbe: "#9ff0c0", leben: 1 }); }
+        funken(gold.x, gold.y, ["#f4c152", "#fff1b8", "#ffffff"], 30);
+        schluck.push(0);
+        gold = null;
+      }
+    }
+
+    function punkteGeben(p, wo, farbe) {
+      punkte += p; punktePop = 1;
+      texte.push({ x: px(wo.x), y: py(wo.y), text: `+${p}`, farbe, leben: 1 });
+      SpielSDK.punkteAktuell(punkte);
+    }
+
+    function sterben() {
+      zustand = "sterben"; sterbeZeit = 0;
+      wackler = 1;
+      funken(schlange[0].x, schlange[0].y, ["#ffffff", "#93c5fd", "#ff5a66"], 30);
+    }
+
+    function spielEnde(zeitAus) {
+      zustand = "vorbei";
+      const key = bestKey();
+      const alterBest = speicher.best[key] || 0;
+      const neuerRekord = punkte > alterBest;
+      if (neuerRekord) { speicher.best[key] = punkte; sichern(); }
+      document.getElementById("endeTitel").textContent = zeitAus ? "Zeit ist um!" : "Game over";
+      document.getElementById("endePunkte").textContent = punkte;
+      document.getElementById("endeLaenge").textContent = schlange.length;
+      document.getElementById("endeAepfel").textContent = aepfel;
+      document.getElementById("endeBest").textContent = speicher.best[key] || 0;
+      document.getElementById("endeRekord").innerHTML = neuerRekord && punkte > 0 ? '<span class="rekord-neu">Neuer Rekord!</span>' : "";
+      zeigen("ende");
+      SpielSDK.spielVorbei(punkte);
+    }
+
+    /* Einfache KI für die Demo im Menü */
+    function demoLenken() {
+      const kopf = schlange[0];
+      const moeglich = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]
+        .filter((r) => !(r.x === -richtung.x && r.y === -richtung.y))
+        .map((r) => {
+          const n = { x: (kopf.x + r.x + N) % N, y: (kopf.y + r.y + N) % N };
+          const frei = !schlange.slice(0, -1).some((t) => t.x === n.x && t.y === n.y);
+          const dx = Math.min(Math.abs(n.x - apfel.x), N - Math.abs(n.x - apfel.x));
+          const dy = Math.min(Math.abs(n.y - apfel.y), N - Math.abs(n.y - apfel.y));
+          return { r, wert: (frei ? 0 : 1000) + dx + dy + Math.random() * 0.5 };
+        })
+        .sort((a, b) => a.wert - b.wert);
+      if (moeglich.length) richtung = moeglich[0].r;
+    }
+
+    /* =====================================================
+       Eingabe
+       ===================================================== */
+    function lenke(dx, dy) {
+      if (zustand !== "laeuft" && zustand !== "countdown") return;
+      const letzte = eingaben.length ? eingaben[eingaben.length - 1] : richtung;
+      if ((dx === -letzte.x && dy === -letzte.y) || (dx === letzte.x && dy === letzte.y)) return;
+      if (eingaben.length < 3) eingaben.push({ x: dx, y: dy });
+    }
+
+    addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "arrowup" || k === "w") lenke(0, -1);
+      else if (k === "arrowdown" || k === "s") lenke(0, 1);
+      else if (k === "arrowleft" || k === "a") lenke(-1, 0);
+      else if (k === "arrowright" || k === "d") lenke(1, 0);
+      else if (k === "p" || k === "escape") {
+        if (zustand === "laeuft") pausieren();
+        else if (zustand === "pause") weiter();
+        else if (zustand === "vorbei" && k === "escape") zumMenu();
+      }
+      else if (k === " " || k === "enter") {
+        if (zustand === "menu" || zustand === "vorbei") starten();
+        else if (zustand === "pause") weiter();
+      }
+      else if (zustand === "menu" && /^[1-4]$/.test(k)) { modus = Object.keys(MODI)[+k - 1]; menuZeichnen(); }
+      else return;
+      e.preventDefault();
+    });
+
+    let tx = 0, ty = 0, wischt = false;
+    c.addEventListener("pointerdown", (e) => { tx = e.clientX; ty = e.clientY; wischt = true; });
+    c.addEventListener("pointermove", (e) => {
+      if (!wischt) return;
+      const dx = e.clientX - tx, dy = e.clientY - ty;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 24) {
+        if (Math.abs(dx) > Math.abs(dy)) lenke(Math.sign(dx), 0); else lenke(0, Math.sign(dy));
+        tx = e.clientX; ty = e.clientY;
+      }
+    });
+    addEventListener("pointerup", () => { wischt = false; });
+
+    function pausieren() { zustand = "pause"; zeigen("pause"); }
+    function weiter() { zeigen(null); zustand = "countdown"; countdown = 1.5; }
+    function zumMenu() { zeigen("menu"); zustand = "menu"; neu(true); menuZeichnen(); }
+    document.addEventListener("visibilitychange", () => { if (document.hidden && zustand === "laeuft") pausieren(); });
+
+    /* =====================================================
+       Menü (HTML)
+       ===================================================== */
+    function zeigen(id) {
+      for (const el of ["menu", "pause", "ende"]) document.getElementById(el).hidden = el !== id;
+    }
+    function menuZeichnen() {
+      document.getElementById("modi").innerHTML = Object.entries(MODI).map(([id, m], i) => {
+        const best = speicher.best[`${id}-${stufe}`];
+        return `<button class="modus${id === modus ? " an" : ""}" data-modus="${id}" aria-pressed="${id === modus}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${m.icon}</svg>
+          <b>${m.name}</b><small>${m.text}</small>
+          ${best ? `<span class="best">Rekord ${best}</span>` : ""}
+        </button>`;
+      }).join("");
+      for (const b of document.querySelectorAll(".stufe")) b.classList.toggle("an", b.dataset.stufe === stufe);
+    }
+    document.getElementById("modi").addEventListener("click", (e) => {
+      const b = e.target.closest(".modus");
+      if (b) { modus = b.dataset.modus; menuZeichnen(); }
+    });
+    document.getElementById("stufen").addEventListener("click", (e) => {
+      const b = e.target.closest(".stufe");
+      if (b) { stufe = b.dataset.stufe; menuZeichnen(); }
+    });
+    document.getElementById("los").onclick = starten;
+    document.getElementById("nochmal").onclick = starten;
+    document.getElementById("weiter").onclick = weiter;
+    document.getElementById("zumMenu1").onclick = zumMenu;
+    document.getElementById("zumMenu2").onclick = zumMenu;
+
+    /* =====================================================
+       Effekte
+       ===================================================== */
+    function funken(gx, gy, farben, anzahl) {
+      if (ruhig) return;
+      for (let i = 0; i < anzahl; i++) {
+        const w = Math.random() * Math.PI * 2, v = 60 + Math.random() * 220;
+        partikel.push({ x: px(gx), y: py(gy), vx: Math.cos(w) * v, vy: Math.sin(w) * v, leben: 0.5 + Math.random() * 0.5, g: 2 + Math.random() * 3, f: farben[i % farben.length] });
+      }
+    }
+
+    /* =====================================================
+       Zeichnen
+       ===================================================== */
+    function rr(xx, yy, w, h, r) { x.beginPath(); x.roundRect(xx, yy, w, h, r); }
+
+    function hintergrund(t) {
+      const g = x.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.7);
+      g.addColorStop(0, "#14503c"); g.addColorStop(1, "#08241b");
+      x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+      // Brett
+      x.save();
+      x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 30; x.shadowOffsetY = 10;
+      rr(ox - 8, oy - 8, z * N + 16, z * N + 16, 18); x.fillStyle = "#0a2c21"; x.fill();
+      x.restore();
+      x.save(); rr(ox, oy, z * N, z * N, 12); x.clip();
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        x.fillStyle = (i + j) % 2 ? "#5ccb84" : "#52bf79";
+        x.fillRect(ox + i * z, oy + j * z, z, z);
+      }
+      // Licht von oben links
+      const l = x.createLinearGradient(ox, oy, ox + z * N, oy + z * N);
+      l.addColorStop(0, "rgba(255,255,255,.12)"); l.addColorStop(1, "rgba(0,0,0,.12)");
+      x.fillStyle = l; x.fillRect(ox, oy, z * N, z * N);
+      // Wände sichtbar machen (oder Portale)
+      if (zustand !== "menu" && !M().waende) {
+        x.strokeStyle = `rgba(159,240,192,${0.35 + Math.sin(t * 3) * 0.2})`; x.lineWidth = 4; x.setLineDash([z * 0.4, z * 0.3]);
+        x.strokeRect(ox + 2, oy + 2, z * N - 4, z * N - 4); x.setLineDash([]);
+      }
+      x.restore();
+    }
+
+    function zeichneApfel(a, t, goldig) {
+      const s = Math.min(1, a.alter * 4);
+      const pop = s < 1 ? 1 - (1 - s) ** 3 * 1.0 + Math.sin(s * Math.PI) * 0.25 : 1;
+      const bob = Math.sin(t * 4 + a.x) * z * 0.05;
+      const cx = px(a.x), cy = py(a.y) + bob, r = Math.max(0.5, z * 0.38 * pop);
+      x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(cx, py(a.y) + z * 0.36, r * 0.8, r * 0.22, 0, 0, 7); x.fill();
+      if (goldig) {
+        const rest = 1 - a.alter / a.dauer;
+        x.strokeStyle = "rgba(244,193,82,.8)"; x.lineWidth = 3;
+        x.beginPath(); x.arc(cx, cy, z * 0.62, -Math.PI / 2, -Math.PI / 2 + rest * Math.PI * 2); x.stroke();
+        x.shadowColor = "#f4c152"; x.shadowBlur = 18;
+      }
+      const g = x.createRadialGradient(cx - r * 0.4, cy - r * 0.4, r * 0.1, cx, cy, r);
+      g.addColorStop(0, goldig ? "#fff1b8" : "#ff8a95"); g.addColorStop(1, goldig ? "#e5a823" : "#e02c40");
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+      x.shadowBlur = 0;
+      x.fillStyle = "rgba(255,255,255,.7)"; x.beginPath(); x.ellipse(cx - r * 0.35, cy - r * 0.4, r * 0.2, r * 0.12, -0.6, 0, 7); x.fill();
+      x.strokeStyle = "#6b4423"; x.lineWidth = Math.max(1.5, z * 0.07); x.beginPath(); x.moveTo(cx, cy - r * 0.8); x.lineTo(cx + r * 0.1, cy - r * 1.15); x.stroke();
+      x.fillStyle = "#3aa65a"; x.beginPath(); x.ellipse(cx + r * 0.38, cy - r * 1.0, r * 0.34, r * 0.16, -0.5, 0, 7); x.fill();
+      if (goldig && !ruhig) {
+        for (let i = 0; i < 3; i++) {
+          const w = t * 2 + i * 2.1, d = z * 0.55;
+          stern(cx + Math.cos(w) * d, cy + Math.sin(w) * d, z * 0.09 * (1 + Math.sin(t * 6 + i)));
+        }
+      }
+    }
+    function stern(sx, sy, r) {
+      x.fillStyle = "#fff8d6"; x.beginPath();
+      x.moveTo(sx, sy - r * 2); x.quadraticCurveTo(sx, sy, sx + r * 2, sy); x.quadraticCurveTo(sx, sy, sx, sy + r * 2);
+      x.quadraticCurveTo(sx, sy, sx - r * 2, sy); x.quadraticCurveTo(sx, sy, sx, sy - r * 2); x.fill();
+    }
+
+    function zeichneStein(s) {
+      const k = Math.min(1, s.alter * 3);
+      const cx = px(s.x), cy = py(s.y), r = Math.max(0.5, z * 0.44 * (k < 1 ? k * (1.2 - 0.2 * k) : 1));
+      x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.ellipse(cx, cy + z * 0.32, r, r * 0.3, 0, 0, 7); x.fill();
+      x.fillStyle = "#6b7280"; x.beginPath();
+      for (let i = 0; i < 7; i++) { const w = (i / 7) * Math.PI * 2, rr2 = r * (0.85 + ((s.form * 7 + i * 0.37) % 0.3)); x.lineTo(cx + Math.cos(w) * rr2, cy + Math.sin(w) * rr2 * 0.9); }
+      x.closePath(); x.fill();
+      x.fillStyle = "#9ca3af"; x.beginPath(); x.ellipse(cx - r * 0.2, cy - r * 0.25, r * 0.45, r * 0.3, -0.4, 0, 7); x.fill();
+      x.fillStyle = "#d1d5db"; x.beginPath(); x.ellipse(cx - r * 0.3, cy - r * 0.35, r * 0.15, r * 0.09, -0.4, 0, 7); x.fill();
+    }
+
+    /* Position eines Segments zwischen zwei Schritten (für flüssige Bewegung) */
+    function segmentPos(i, f) {
+      const neu = schlange[i];
+      const vorher = alt[i] || alt[alt.length - 1];
+      let dx = neu.x - vorher.x, dy = neu.y - vorher.y;
+      if (dx > 1) dx -= N; if (dx < -1) dx += N;   // durch die Wand
+      if (dy > 1) dy -= N; if (dy < -1) dy += N;
+      return { x: vorher.x + dx * f, y: vorher.y + dy * f };
+    }
+
+    function zeichneSchlange(f, t) {
+      const pos = schlange.map((_, i) => segmentPos(i, f));
+      const n = pos.length;
+      const r0 = z * 0.45;
+      const farbe = (i) => {
+        const k = i / Math.max(1, n - 1);
+        return `hsl(${218 - k * 12}, ${88 - k * 10}%, ${53 + k * 9}%)`;
+      };
+      const sterbend = zustand === "sterben";
+      const sichtbar = sterbend ? Math.max(0, n - Math.floor(sterbeZeit * 30)) : n;
+
+      x.save(); rr(ox, oy, z * N, z * N, 12); x.clip();
+      // Körper von hinten nach vorne, mit Kopien am Rand (für "Ohne Wände")
+      for (const [vx, vy] of [[0, 0], [N, 0], [-N, 0], [0, N], [0, -N]]) {
+        for (let i = n - 1; i >= n - sichtbar && i >= 0; i--) {
+          const p = pos[i];
+          const qx = p.x + vx, qy = p.y + vy;
+          if (qx < -1 || qy < -1 || qx > N || qy > N) continue;
+          const dicke = schluck.includes(i) ? 1.25 : 1;
+          const r = r0 * dicke * (1 - (i / n) * 0.3);
+          // Verbindung zum vorderen Segment
+          if (i > 0) {
+            const v = pos[i - 1];
+            if (Math.abs(v.x - p.x) <= 1.01 && Math.abs(v.y - p.y) <= 1.01) {
+              x.strokeStyle = farbe(i); x.lineWidth = r * 2; x.lineCap = "round";
+              x.beginPath(); x.moveTo(px(qx), py(qy)); x.lineTo(px(v.x + vx), py(v.y + vy)); x.stroke();
+            }
+          }
+          x.fillStyle = farbe(i); x.beginPath(); x.arc(px(qx), py(qy), r, 0, 7); x.fill();
+          // Glanzpunkt
+          if (i % 2 === 0) { x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.arc(px(qx) - r * 0.3, py(qy) - r * 0.3, r * 0.35, 0, 7); x.fill(); }
+        }
+      }
+      // Kopf
+      if (sichtbar > 0) {
+        const k = pos[0];
+        const ziel = Math.atan2(richtung.y, richtung.x);
+        let d = ziel - kopfWinkel; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        kopfWinkel += d * 0.3;
+        const hx = px(k.x), hy = py(k.y), r = r0 * 1.12;
+        x.save(); x.translate(hx, hy); x.rotate(kopfWinkel);
+        // Zunge
+        if (zunge > 0) {
+          x.strokeStyle = "#ff4d6d"; x.lineWidth = Math.max(2, z * 0.07); x.lineCap = "round";
+          const l = r * (1 + Math.sin(zunge * Math.PI) * 0.7);
+          x.beginPath(); x.moveTo(r * 0.8, 0); x.lineTo(l + r * 0.3, 0); x.lineTo(l + r * 0.55, -r * 0.18); x.moveTo(l + r * 0.3, 0); x.lineTo(l + r * 0.55, r * 0.18); x.stroke();
+        }
+        x.fillStyle = sterbend && Math.floor(sterbeZeit * 12) % 2 ? "#ff5a66" : "hsl(218, 85%, 50%)";
+        x.beginPath(); x.ellipse(0, 0, r * 1.08, r, 0, 0, 7); x.fill();
+        x.fillStyle = "rgba(255,255,255,.2)"; x.beginPath(); x.ellipse(-r * 0.2, -r * 0.35, r * 0.5, r * 0.25, 0, 0, 7); x.fill();
+        // Augen
+        const zu = sterbend ? 1 : blinzeln < 0.12 ? 1 : 0;
+        for (const s of [-1, 1]) {
+          const ex = r * 0.35, ey = s * r * 0.45;
+          if (sterbend) {
+            x.strokeStyle = "#111"; x.lineWidth = Math.max(2, z * 0.07);
+            const a = r * 0.16;
+            x.beginPath(); x.moveTo(ex - a, ey - a); x.lineTo(ex + a, ey + a); x.moveTo(ex + a, ey - a); x.lineTo(ex - a, ey + a); x.stroke();
+          } else if (zu) {
+            x.strokeStyle = "#111"; x.lineWidth = Math.max(2, z * 0.06);
+            x.beginPath(); x.moveTo(ex - r * 0.2, ey); x.lineTo(ex + r * 0.2, ey); x.stroke();
+          } else {
+            x.fillStyle = "#fff"; x.beginPath(); x.arc(ex, ey, r * 0.3, 0, 7); x.fill();
+            // Pupillen schauen zum Apfel
+            let lx = 0, ly = 0;
+            if (apfel) {
+              const w = Math.atan2(py(apfel.y) - hy, px(apfel.x) - hx) - kopfWinkel;
+              lx = Math.cos(w) * r * 0.1; ly = Math.sin(w) * r * 0.1;
+            }
+            x.fillStyle = "#111"; x.beginPath(); x.arc(ex + lx, ey + ly, r * 0.15, 0, 7); x.fill();
+            x.fillStyle = "#fff"; x.beginPath(); x.arc(ex + lx - r * 0.05, ey + ly - r * 0.06, r * 0.05, 0, 7); x.fill();
+          }
+        }
+        x.restore();
+      }
+      x.restore();
+    }
+
+    function hud(t) {
+      const links = ox, rechts = ox + z * N, mitte = HUD / 2;
+      x.textBaseline = "middle";
+      // Punkte mit kleinem "Hüpfer"
+      const s = 1 + punktePop * 0.35;
+      x.save(); x.translate(links + 4, mitte); x.scale(s, s);
+      x.font = "800 26px Outfit, system-ui, sans-serif"; x.textAlign = "left"; x.fillStyle = "#fff";
+      const breite = x.measureText(String(punkte)).width;
+      x.fillText(punkte, 0, 0); x.restore();
+      x.font = "700 13px 'Plus Jakarta Sans', system-ui, sans-serif"; x.fillStyle = "#9ff0c0"; x.textAlign = "left";
+      x.fillText("Punkte", links + 4 + breite + 8, mitte + 1);
+      // Mitte: Zeit oder Modus
+      x.textAlign = "center";
+      if (M().zeit) {
+        const w = Math.min(180, z * N * 0.35), bx = (links + rechts) / 2 - w / 2;
+        rr(bx, mitte - 6, w, 12, 6); x.fillStyle = "rgba(255,255,255,.15)"; x.fill();
+        const anteil = Math.max(0, Math.min(1, zeitRest / M().zeit));
+        rr(bx, mitte - 6, Math.max(12, w * anteil), 12, 6); x.fillStyle = zeitRest < 10 && Math.floor(t * 4) % 2 ? "#ff5a66" : "#f4c152"; x.fill();
+        x.font = "800 14px Outfit, sans-serif"; x.fillStyle = "#fff"; x.fillText(`${Math.ceil(zeitRest)} s`, (links + rechts) / 2, mitte - 18 < 8 ? mitte + 18 : mitte - 17);
+      } else if (z * N > 380) {
+        x.font = "700 13px 'Plus Jakarta Sans', sans-serif"; x.fillStyle = "rgba(255,255,255,.55)";
+        x.fillText(`${M().name} · ${stufe[0].toUpperCase() + stufe.slice(1)}`, (links + rechts) / 2, mitte);
+      }
+      x.textAlign = "right"; x.font = "700 14px 'Plus Jakarta Sans', sans-serif"; x.fillStyle = "#f4c152";
+      x.fillText(`Rekord ${speicher.best[bestKey()] || 0}`, rechts - 4, mitte);
+    }
+
+    /* =====================================================
+       Game-Loop
+       ===================================================== */
+    let vorherZeit = performance.now(), zeitGesamt = 0;
+    neu(true);
+    menuZeichnen();
+
+    function loop(jetzt) {
+      const dt = Math.min(0.05, (jetzt - vorherZeit) / 1000); vorherZeit = jetzt;
+      zeitGesamt += dt;
+      const t = zeitGesamt;
+      const demo = zustand === "menu";
+
+      // Logik
+      if (zustand === "laeuft" || demo) {
+        uhr += dt;
+        while (uhr >= takt && (zustand === "laeuft" || zustand === "menu")) { uhr -= takt; schritt(demo); }
+        if (zustand === "laeuft" && M().zeit) { zeitRest -= dt; if (zeitRest <= 0) { zeitRest = 0; spielEnde(true); } }
+      }
+      if (zustand === "countdown") { countdown -= dt; if (countdown <= 0) { zustand = "laeuft"; uhr = 0; } }
+      if (zustand === "sterben") { sterbeZeit += dt; if (sterbeZeit > Math.max(0.9, schlange.length / 30 + 0.3)) spielEnde(false); }
+      if (apfel) apfel.alter += dt;
+      if (gold && zustand !== "pause") { gold.alter += dt; if (gold.alter > gold.dauer) gold = null; }
+      for (const s of steine) s.alter += dt;
+      blinzeln -= dt; if (blinzeln < 0) blinzeln = 2 + Math.random() * 3;
+      zunge = zunge > 0 ? zunge - dt * 3 : (Math.random() < dt * 0.4 ? 1 : 0);
+      punktePop = Math.max(0, punktePop - dt * 4);
+      wackler = Math.max(0, wackler - dt * 2.5);
+      for (const p of partikel) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy = p.vy * 0.92 + 300 * dt; p.leben -= dt; }
+      partikel = partikel.filter((p) => p.leben > 0);
+      for (const tx2 of texte) { tx2.y -= 40 * dt; tx2.leben -= dt * 1.2; }
+      texte = texte.filter((tx2) => tx2.leben > 0);
+
+      // Zeichnen
+      const f = zustand === "laeuft" || demo ? Math.min(1, uhr / takt) : (zustand === "sterben" || zustand === "vorbei" || zustand === "pause" || zustand === "countdown") ? 1 : 1;
+      x.save();
+      if (wackler > 0 && !ruhig) x.translate((Math.random() - 0.5) * 14 * wackler, (Math.random() - 0.5) * 14 * wackler);
+      hintergrund(t);
+      for (const s of steine) zeichneStein(s);
+      if (apfel) zeichneApfel(apfel, t, false);
+      if (gold) zeichneApfel(gold, t, true);
+      zeichneSchlange(f, t);
+      for (const p of partikel) { x.globalAlpha = Math.min(1, p.leben * 2); x.fillStyle = p.f; x.beginPath(); x.arc(p.x, p.y, p.g, 0, 7); x.fill(); }
+      x.globalAlpha = 1;
+      x.textAlign = "center"; x.textBaseline = "middle";
+      for (const tx2 of texte) {
+        x.globalAlpha = Math.min(1, tx2.leben * 2);
+        x.font = `800 ${Math.max(16, z * 0.8)}px Outfit, sans-serif`;
+        x.lineWidth = 4; x.strokeStyle = "rgba(0,0,0,.35)"; x.strokeText(tx2.text, tx2.x, tx2.y);
+        x.fillStyle = tx2.farbe; x.fillText(tx2.text, tx2.x, tx2.y);
+      }
+      x.globalAlpha = 1;
+      if (zustand === "sterben") { x.fillStyle = `rgba(255,60,80,${Math.max(0, 0.35 - sterbeZeit)})`; x.fillRect(0, 0, cw, ch); }
+      x.restore();
+      if (!demo) hud(t);
+
+      // Countdown 3-2-1
+      if (zustand === "countdown") {
+        const zahl = Math.ceil(countdown), teil = countdown - Math.floor(countdown);
+        const s = 1 + (1 - teil) * 0.0 + teil * 0.6;
+        x.save(); x.translate(cw / 2, oy + z * N / 2); x.scale(s, s);
+        x.globalAlpha = Math.min(1, teil * 2 + 0.2);
+        x.font = `800 ${Math.max(60, z * 4)}px Outfit, sans-serif`; x.textAlign = "center"; x.textBaseline = "middle";
+        x.lineWidth = 10; x.strokeStyle = "rgba(8,36,27,.6)"; x.strokeText(zahl, 0, 0);
+        x.fillStyle = "#fff"; x.fillText(zahl, 0, 0);
+        x.restore();
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+  </script>
+</body>
+</html>

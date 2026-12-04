@@ -1,0 +1,367 @@
+/*
+  Plattform-Logik
+  ---------------
+  Einfacher "Router" über den Teil nach dem # in der Adresse:
+    #/               -> Startseite
+    #/favoriten      -> Favoriten
+    #/spiel/<id>     -> Spielseite
+  So funktioniert alles auch auf GitHub Pages ohne Server-Konfiguration.
+*/
+{
+  const $ = (s) => document.querySelector(s);
+  const inhalt = $("#inhalt");
+  const spiele = window.SPIELE || [];
+  const kategorien = window.KATEGORIEN || [];
+  const S = window.Speicher;
+  const D = window.Deko;
+  const NAME = (window.EINSTELLUNGEN || {}).name || "Playnook";
+  for (const el of document.querySelectorAll("[data-name]")) el.textContent = NAME;
+  $("#jahr").textContent = new Date().getFullYear();
+  D.starten();
+
+  let filterKat = "alle";
+  let aktuellesSpiel = null;
+
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const finde = (id) => spiele.find((s) => s.id === id);
+  const katName = (id) => (kategorien.find((k) => k.id === id) || { name: id }).name;
+
+  /* ---------- Icons ---------- */
+  const svg = (inhaltSvg, gefuellt) => `<svg viewBox="0 0 24 24" ${gefuellt ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"'} aria-hidden="true">${inhaltSvg}</svg>`;
+  const ICON = {
+    herz: svg('<path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3.1 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 5.9 3.9 4.5 7.2C19.5 16.4 12 21 12 21z"/>', true),
+    voll: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    play: svg('<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/>', true),
+    neu: svg('<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>'),
+    pokal: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>'),
+    alle: svg('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'),
+    action: svg('<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>'),
+    arcade: svg('<path d="M12 4v8M8 20h8a2 2 0 0 0 2-2v-1a3 3 0 0 0-3-3H9a3 3 0 0 0-3 3v1a2 2 0 0 0 2 2z"/><circle cx="12" cy="4" r="2.4"/>'),
+    geschick: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>'),
+    puzzle: svg('<path d="M10 3h4v2.5a1.5 1.5 0 1 0 3 0V3h4v7h-2.5a1.5 1.5 0 1 0 0 3H21v8h-7v-2.5a1.5 1.5 0 1 0-3 0V21H3v-8h2.5a1.5 1.5 0 1 0 0-3H3V3h7z"/>'),
+    klassiker: svg('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+    "zwei-spieler": svg('<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 20a4 4 0 0 1 7.5-1.5"/>'),
+  };
+  const KAT_FARBEN = ["#e63946", "#2ec4b6", "#7b6cff", "#f59e0b", "#3b82f6", "#ec4899"];
+  const katIcon = (id) => ICON[id] || ICON.klassiker;
+
+  /* ---------- Bausteine ---------- */
+  function karte(s, i = 0) {
+    return `<a class="karte" href="#/spiel/${esc(s.id)}" style="--farbe:${esc(s.farbe || "#e63946")};--i:${i}">
+      <span class="karte-bild"><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span class="glanz"></span></span>
+      ${s.neu ? '<span class="badge">Neu</span>' : ""}
+      <span class="name">${esc(s.titel)}</span>
+    </a>`;
+  }
+  const platzhalter = (i) => `<div class="platzhalter" style="--i:${i}">${D.GESCHENK}<span>Neues Spiel kommt bald</span></div>`;
+
+  function reihe(titel, icon, liste) {
+    return `<section class="abschnitt"><h2>${icon}${esc(titel)}</h2><div class="reihe">${liste.map((s, i) => karte(s, i)).join("")}</div></section>`;
+  }
+
+  function chips() {
+    return `<nav class="chips" aria-label="Kategorien">${[{ id: "alle", name: "Alle Spiele" }, ...kategorien]
+      .map((k) => `<button class="chip${k.id === filterKat ? " an" : ""}" data-kat="${esc(k.id)}" aria-pressed="${k.id === filterKat}">${katIcon(k.id)}${esc(k.name)}</button>`)
+      .join("")}</nav>`;
+  }
+
+  function raster(liste, mitPlatzhaltern) {
+    let html = liste.map((s, i) => karte(s, i)).join("");
+    if (mitPlatzhaltern) for (let i = liste.length; i < 5; i++) html += platzhalter(i);
+    return `<div class="raster" id="raster">${html}</div>`;
+  }
+
+  /* ---------- Startseite ---------- */
+  function startseite() {
+    aktuellesSpiel = null;
+    document.title = `${NAME}: Gratis Browserspiele`;
+    document.body.classList.add("startseite");
+
+    const gefiltert = spiele.filter((s) => filterKat === "alle" || s.kategorien.includes(filterKat));
+    const zuletzt = S.zuletzt().map(finde).filter(Boolean);
+    const favoriten = S.favoriten().map(finde).filter(Boolean);
+    const held = spiele.find((s) => s.neu) || spiele[0];
+    let html = "";
+
+    if (held) {
+      const marke = D.feiertagsText() || "Spiel der Woche";
+      html += `<section class="hero">
+        ${D.szene()}
+        <div class="hero-text">
+          <span class="marke"><i></i>${esc(marke)}</span>
+          <h1>${esc(held.titel)}</h1>
+          <p>${esc(held.beschreibung)}</p>
+          <div class="hero-aktionen">
+            <a class="knopf-gross" href="#/spiel/${esc(held.id)}">${ICON.play}Jetzt spielen</a>
+            ${S.rekord(held.id) ? `<span class="hero-rekord">${ICON.pokal}Dein Rekord: <b>${S.rekord(held.id)}</b></span>` : ""}
+          </div>
+        </div>
+        <a class="hero-bild" href="#/spiel/${esc(held.id)}" aria-label="${esc(held.titel)} spielen">
+          <img src="${esc(held.thumbnail)}" alt=""><span class="glanz"></span>
+          <span class="hero-play">${ICON.play}</span>
+        </a>
+      </section>`;
+    }
+
+    if (zuletzt.length) html += reihe("Weiterspielen", ICON.neu, zuletzt);
+
+    html += `<section class="abschnitt" id="alle"><h2>${filterKat === "alle" ? ICON.alle : katIcon(filterKat)}<span id="rasterTitel">${filterKat === "alle" ? "Alle Spiele" : esc(katName(filterKat))}</span></h2>
+      ${chips()}
+      <div id="rasterBox">${gefiltert.length ? raster(gefiltert, filterKat === "alle") : '<p class="leer">In dieser Kategorie gibt es noch kein Spiel. Bald!</p>'}</div>
+    </section>`;
+
+    html += `<section class="abschnitt"><h2>${ICON.klassiker}Kategorien entdecken</h2><div class="kat-raster">${kategorien.map((k, i) => {
+      const n = spiele.filter((s) => s.kategorien.includes(k.id)).length;
+      return `<button class="kat-kachel" data-kat="${esc(k.id)}" style="--farbe:${KAT_FARBEN[i % KAT_FARBEN.length]};--i:${i}">
+        <span class="kat-icon">${katIcon(k.id)}</span>
+        <span class="kat-name">${esc(k.name)}</span>
+        <span class="kat-zahl">${n ? `${n} ${n === 1 ? "Spiel" : "Spiele"}` : "Bald"}</span>
+        <span class="glanz"></span>
+      </button>`;
+    }).join("")}</div></section>`;
+
+    if (favoriten.length) html += reihe("Deine Favoriten", ICON.herz, favoriten);
+    inhalt.innerHTML = html;
+    D.parallax($(".hero"));
+  }
+
+  /* Nur das Raster neu zeichnen, wenn eine Kategorie gewählt wird */
+  function kategorieWaehlen(id, scrollen) {
+    filterKat = id;
+    if (!document.body.classList.contains("startseite")) { location.hash = "#/"; return; }
+    const gefiltert = spiele.filter((s) => id === "alle" || s.kategorien.includes(id));
+    $("#rasterBox").innerHTML = gefiltert.length ? raster(gefiltert, id === "alle") : '<p class="leer">In dieser Kategorie gibt es noch kein Spiel. Bald!</p>';
+    $("#rasterTitel").textContent = id === "alle" ? "Alle Spiele" : katName(id);
+    $("#rasterTitel").previousElementSibling.outerHTML = id === "alle" ? ICON.alle : katIcon(id);
+    for (const c of document.querySelectorAll(".chip")) {
+      c.classList.toggle("an", c.dataset.kat === id);
+      c.setAttribute("aria-pressed", c.dataset.kat === id);
+    }
+    if (scrollen) $("#alle").scrollIntoView({ behavior: D.ruhig ? "auto" : "smooth" });
+  }
+
+  /* ---------- Favoriten ---------- */
+  function favoritenSeite() {
+    aktuellesSpiel = null;
+    document.title = `Favoriten – ${NAME}`;
+    document.body.classList.remove("startseite");
+    const favs = S.favoriten().map(finde).filter(Boolean);
+    inhalt.innerHTML = `<section class="abschnitt seite-kopf"><h1>${ICON.herz}Deine Favoriten</h1>
+      ${favs.length ? raster(favs, false) : `<div class="leer-box">${ICON.herz}<p>Noch keine Favoriten. Klick bei einem Spiel auf <b>Merken</b>, dann erscheint es hier.</p><a class="knopf-gross klein" href="#/">Spiele entdecken</a></div>`}
+    </section>`;
+  }
+
+  /* ---------- Spielseite ---------- */
+  function spielseite(id) {
+    const s = finde(id);
+    if (!s) { location.hash = "#/"; return; }
+    aktuellesSpiel = id;
+    document.title = `${s.titel} – ${NAME}`;
+    document.body.classList.remove("startseite");
+    S.spielGeoeffnet(id);
+
+    const fav = S.istFavorit(id);
+    let aehnlich = spiele.filter((x) => x.id !== id && x.kategorien.some((k) => s.kategorien.includes(k)));
+    if (aehnlich.length < 6) aehnlich = aehnlich.concat(spiele.filter((x) => x.id !== id && !aehnlich.includes(x)));
+
+    inhalt.innerHTML = `
+      <section class="spielbereich">
+        <div class="buehne" id="buehne" style="--farbe:${esc(s.farbe || "#e63946")}">
+          <button class="cover" id="cover" aria-label="${esc(s.titel)} starten">
+            <img class="cover-hg" src="${esc(s.thumbnail)}" alt="">
+            <span class="cover-mitte">
+              <img class="cover-bild" src="${esc(s.thumbnail)}" alt="">
+              <span class="cover-titel">${esc(s.titel)}</span>
+              <span class="cover-knopf">${ICON.play}Spielen</span>
+            </span>
+          </button>
+        </div>
+        <div class="leiste">
+          <div class="leiste-titel">
+            <img src="${esc(s.thumbnail)}" alt="">
+            <div>
+              <h1>${esc(s.titel)}</h1>
+              <p class="kats">${s.kategorien.map((k) => `<a href="#/" data-kat-link="${esc(k)}">${esc(katName(k))}</a>`).join("")}</p>
+            </div>
+          </div>
+          <div class="werte">
+            <span class="wert">${ICON.pokal}Rekord<b id="rekord">${S.rekord(id)}</b></span>
+            <span class="wert">${ICON.neu}Runden<b id="runden">${S.anzahlGespielt(id)}</b></span>
+            <button class="knopf herz${fav ? " an" : ""}" id="favKnopf" aria-pressed="${fav}">${ICON.herz}<span>${fav ? "Favorit" : "Merken"}</span></button>
+            <button class="knopf" id="neuKnopf" title="Neu laden">${ICON.neu}<span class="nur-gross">Neu laden</span></button>
+            <button class="knopf" id="vollKnopf" title="Vollbild">${ICON.voll}<span class="nur-gross">Vollbild</span></button>
+          </div>
+        </div>
+        <div class="info">
+          <div><h2>Über das Spiel</h2><p>${esc(s.beschreibung)}</p></div>
+          <div><h2>Steuerung</h2><p>${esc(s.steuerung)}</p></div>
+        </div>
+      </section>
+      ${aehnlich.length ? `<section class="abschnitt"><h2>${ICON.alle}Weitere Spiele</h2>${raster(aehnlich.slice(0, 12), false)}</section>` : ""}`;
+  }
+
+  /* Spiel erst laden, wenn man auf "Spielen" klickt (wie bei Poki) */
+  function spielStarten() {
+    const s = finde(aktuellesSpiel);
+    const b = $("#buehne");
+    if (!s || !b) return;
+    b.classList.add("laedt");
+    b.insertAdjacentHTML("beforeend", `<span class="lader"><i></i><i></i><i></i></span>
+      <iframe id="spielframe" src="${esc(s.url)}" title="${esc(s.titel)}" allow="fullscreen; autoplay; gamepad"></iframe>`);
+    const f = $("#spielframe");
+    f.addEventListener("load", () => {
+      b.classList.remove("laedt");
+      b.classList.add("laeuft");
+      setTimeout(() => { const c = $("#cover"); if (c) c.remove(); }, 500);
+      f.focus();
+    }, { once: true });
+  }
+
+  /* ---------- Router mit Seitenübergang ---------- */
+  function zeichneRoute() {
+    const h = location.hash;
+    const m = h.match(/^#\/spiel\/([\w-]+)/);
+    if (m) spielseite(m[1]);
+    else if (h === "#/favoriten") favoritenSeite();
+    else startseite();
+    favZahl();
+    window.scrollTo(0, 0);
+  }
+  function route() {
+    if (document.startViewTransition && !D.ruhig) document.startViewTransition(zeichneRoute);
+    else zeichneRoute();
+  }
+  window.addEventListener("hashchange", route);
+
+  function favZahl() {
+    const n = S.favoriten().length;
+    const z = $("#favZahl");
+    z.textContent = n;
+    z.hidden = !n;
+  }
+
+  /* ---------- Klicks ---------- */
+  inhalt.addEventListener("click", (e) => {
+    const kat = e.target.closest("[data-kat]");
+    if (kat) { kategorieWaehlen(kat.dataset.kat, kat.classList.contains("kat-kachel")); return; }
+
+    const katLink = e.target.closest("[data-kat-link]");
+    if (katLink) { filterKat = katLink.dataset.katLink; return; } // Link führt zur Startseite mit Filter
+
+    if (e.target.closest("#cover")) { spielStarten(); return; }
+
+    const favK = e.target.closest("#favKnopf");
+    if (favK) {
+      const an = S.favoritUmschalten(aktuellesSpiel);
+      favK.classList.toggle("an", an);
+      favK.setAttribute("aria-pressed", an);
+      favK.querySelector("span").textContent = an ? "Favorit" : "Merken";
+      favK.classList.remove("pop"); void favK.offsetWidth; favK.classList.add("pop");
+      if (an) { const r = favK.getBoundingClientRect(); D.konfetti(r.left + r.width / 2, r.top + r.height / 2, 40); }
+      meldung(an ? "Zu den Favoriten hinzugefügt" : "Aus den Favoriten entfernt");
+      favZahl();
+    }
+    if (e.target.closest("#neuKnopf")) {
+      const f = $("#spielframe");
+      if (f) f.src = f.src; else spielStarten();
+    }
+    if (e.target.closest("#vollKnopf")) {
+      const b = $("#buehne");
+      if (!$("#spielframe")) spielStarten();
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (b.requestFullscreen) b.requestFullscreen().catch(() => meldung("Vollbild geht hier leider nicht"));
+    }
+  });
+
+  /* ---------- Live-Suche mit Vorschlägen ---------- */
+  const sucheFeld = $("#suche");
+  const liste = $("#vorschlaege");
+  let auswahl = -1;
+  function treffer(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    return spiele.filter((s) => s.titel.toLowerCase().includes(q) || s.beschreibung.toLowerCase().includes(q) || s.kategorien.some((k) => katName(k).toLowerCase().includes(q)));
+  }
+  function vorschlaegeZeigen() {
+    const q = sucheFeld.value;
+    const t = treffer(q);
+    auswahl = t.length ? 0 : -1;
+    if (!q.trim()) { liste.hidden = true; return; }
+    liste.innerHTML = t.length
+      ? t.slice(0, 6).map((s, i) => `<a class="vorschlag${i === 0 ? " aktiv" : ""}" href="#/spiel/${esc(s.id)}" role="option">
+          <img src="${esc(s.thumbnail)}" alt=""><span><b>${esc(s.titel)}</b><small>${s.kategorien.map((k) => esc(katName(k))).join(" · ")}</small></span></a>`).join("")
+      : `<p class="kein-treffer">Kein Spiel gefunden für «${esc(q.trim())}»</p>`;
+    liste.hidden = false;
+  }
+  sucheFeld.addEventListener("input", vorschlaegeZeigen);
+  sucheFeld.addEventListener("focus", vorschlaegeZeigen);
+  sucheFeld.addEventListener("keydown", (e) => {
+    const eintraege = [...liste.querySelectorAll(".vorschlag")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!eintraege.length) return;
+      e.preventDefault();
+      auswahl = (auswahl + (e.key === "ArrowDown" ? 1 : -1) + eintraege.length) % eintraege.length;
+      eintraege.forEach((el, i) => el.classList.toggle("aktiv", i === auswahl));
+    } else if (e.key === "Enter" && eintraege[auswahl]) {
+      location.hash = eintraege[auswahl].getAttribute("href");
+      sucheSchliessen();
+    } else if (e.key === "Escape") sucheSchliessen();
+  });
+  function sucheSchliessen() { liste.hidden = true; sucheFeld.value = ""; sucheFeld.blur(); }
+  liste.addEventListener("click", (e) => { if (e.target.closest(".vorschlag")) sucheSchliessen(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".suche")) liste.hidden = true; });
+  // Taste "/" springt in die Suche
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== sucheFeld && !/input|textarea/i.test(document.activeElement.tagName)) {
+      e.preventDefault(); sucheFeld.focus();
+    }
+  });
+
+  /* ---------- Nachrichten vom Spiel (SDK) ---------- */
+  window.addEventListener("message", (e) => {
+    const f = $("#spielframe");
+    if (!f || e.source !== f.contentWindow) return;   // nur das aktuelle Spiel
+    const d = e.data;
+    if (!d || d.quelle !== "playnook" || !aktuellesSpiel) return;
+
+    if (d.typ === "start") {
+      S.rundeGespielt(aktuellesSpiel);
+      zaehlen($("#runden"), S.anzahlGespielt(aktuellesSpiel));
+    }
+    if (d.typ === "ende") {
+      const punkte = Math.max(0, Math.floor(d.punkte));
+      if (S.punkteMelden(aktuellesSpiel, punkte) && punkte > 0) {
+        meldung(`Neuer Rekord: ${punkte} Punkte!`, true);
+        const r = $("#buehne").getBoundingClientRect();
+        D.konfetti(r.left + r.width / 2, r.top + r.height / 3, 160);
+      }
+      zaehlen($("#rekord"), S.rekord(aktuellesSpiel));
+    }
+  });
+
+  /* Zahl hochzählen lassen */
+  function zaehlen(el, ziel) {
+    if (!el) return;
+    const start = +el.textContent || 0;
+    if (D.ruhig || start === ziel) { el.textContent = ziel; return; }
+    const t0 = performance.now();
+    (function tick(t) {
+      const p = Math.min(1, (t - t0) / 600);
+      el.textContent = Math.round(start + (ziel - start) * (1 - (1 - p) ** 3));
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  }
+
+  let toastTimer;
+  function meldung(text, gold) {
+    const t = $("#toast");
+    t.textContent = text;
+    t.classList.toggle("gold", !!gold);
+    t.classList.add("zeigen");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("zeigen"), 2400);
+  }
+
+  zeichneRoute();
+}

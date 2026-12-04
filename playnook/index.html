@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playnook</title>
+  <meta name="description" content="Kostenlose Browserspiele direkt spielen, ohne Download.">
+  <meta name="theme-color" content="#081029">
+  <link rel="icon" href="thumbs/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+  <header class="kopf">
+    <div class="kopf-innen">
+      <a class="logo" href="#/" aria-label="Startseite">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff5a66"/><stop offset="1" stop-color="#d62839"/>
+            </linearGradient>
+          </defs>
+          <g class="logo-pad">
+            <rect x="2" y="6" width="40" height="36" rx="13" fill="url(#lg)"/>
+            <rect x="11" y="21" width="11" height="4" rx="2" fill="#fff"/>
+            <rect x="14.5" y="17.5" width="4" height="11" rx="2" fill="#fff"/>
+            <circle cx="29" cy="20.5" r="2.8" fill="#f4c152"/>
+            <circle cx="33.5" cy="26" r="2.8" fill="#fff"/>
+          </g>
+          <g class="hut">
+            <path d="M8 9 C 14 -4, 30 -6, 38 4 L 36 10 C 30 4, 18 4, 12 12 Z" fill="#e63946" stroke="#b81f2b" stroke-width="1"/>
+            <rect x="6" y="8" width="24" height="6" rx="3" fill="#fff" transform="rotate(-14 18 11)"/>
+            <circle class="bommel" cx="39" cy="5" r="4" fill="#fff"/>
+          </g>
+        </svg>
+        <span data-name>Playnook</span>
+      </a>
+
+      <div class="suche" role="combobox" aria-haspopup="listbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="suche" type="search" placeholder="Spiele suchen" autocomplete="off" aria-label="Spiele suchen" aria-controls="vorschlaege">
+        <kbd>/</kbd>
+        <div class="vorschlaege" id="vorschlaege" role="listbox" hidden></div>
+      </div>
+
+      <a class="kopf-knopf" href="#/favoriten" aria-label="Favoriten">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C1 8.4 3.1 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 3.8 0 5.9 3.9 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>
+        <span class="nur-gross">Favoriten</span>
+        <span class="zahl" id="favZahl" hidden>0</span>
+      </a>
+    </div>
+    <svg class="girlande" id="girlande" aria-hidden="true"></svg>
+  </header>
+
+  <main id="inhalt"></main>
+
+  <footer class="fuss">
+    <div class="fuss-innen">
+      <div class="fuss-marke">
+        <b data-name>Playnook</b>
+        <p>Selbst gemachte Browserspiele. Kostenlos, ohne Download, auf PC, Tablet und Handy.</p>
+      </div>
+      <div>
+        <h3>Entdecken</h3>
+        <a href="#/">Alle Spiele</a>
+        <a href="#/favoriten">Favoriten</a>
+      </div>
+      <div>
+        <h3>Für Entwickler</h3>
+        <span>Spiele-SDK v1.0</span>
+        <span>Spielvorlage</span>
+      </div>
+    </div>
+    <div class="fuss-unten">© <span id="jahr"></span> <span data-name>Playnook</span></div>
+  </footer>
+
+  <canvas id="schnee" aria-hidden="true"></canvas>
+  <canvas id="konfetti" aria-hidden="true"></canvas>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data/einstellungen.js"></script>
+  <script src="data/spiele.js"></script>
+  <script src="js/speicher.js"></script>
+  <script src="js/deko.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

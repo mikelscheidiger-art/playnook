@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <defs>
+    <pattern id="feld" width="50" height="50" patternUnits="userSpaceOnUse">
+      <rect width="50" height="50" fill="#4db571"/>
+      <rect width="25" height="25" fill="#57c27c"/>
+      <rect x="25" y="25" width="25" height="25" fill="#57c27c"/>
+    </pattern>
+  </defs>
+  <rect width="300" height="300" fill="url(#feld)"/>
+  <g fill="#3b82f6">
+    <rect x="28" y="203" width="44" height="44" rx="14"/>
+    <rect x="53" y="203" width="44" height="44" rx="14"/>
+    <rect x="78" y="203" width="44" height="44" rx="14"/>
+    <rect x="103" y="178" width="44" height="44" rx="14"/>
+    <rect x="103" y="153" width="44" height="44" rx="14"/>
+    <rect x="103" y="128" width="44" height="44" rx="14"/>
+    <rect x="128" y="103" width="44" height="44" rx="14"/>
+    <rect x="153" y="103" width="44" height="44" rx="14"/>
+  </g>
+  <rect x="103" y="203" width="44" height="44" rx="14" fill="#3b82f6"/>
+  <rect x="103" y="103" width="44" height="44" rx="14" fill="#4f8ff7"/>
+  <rect x="178" y="98" width="52" height="52" rx="16" fill="#2563eb"/>
+  <circle cx="214" cy="112" r="8" fill="#fff"/><circle cx="217" cy="112" r="4" fill="#111"/>
+  <circle cx="214" cy="136" r="8" fill="#fff"/><circle cx="217" cy="136" r="4" fill="#111"/>
+  <ellipse cx="262" cy="148" rx="16" ry="5" fill="#000" opacity=".18"/>
+  <circle cx="262" cy="124" r="20" fill="#ff4d5e"/>
+  <circle cx="255" cy="117" r="5" fill="#ff9aa5"/>
+  <ellipse cx="270" cy="102" rx="8" ry="4" fill="#2f7a3f" transform="rotate(-30 270 102)"/>
+  <rect x="0" y="0" width="300" height="300" fill="none" stroke="#0e3b2c" stroke-width="10"/>
+</svg>

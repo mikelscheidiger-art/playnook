@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spiel-Vorlage</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #111827; overflow: hidden; touch-action: none; user-select: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- Das SDK verbindet dein Spiel mit der Plattform (Highscores, Runden zählen) -->
+  <script src="../../sdk/spiel-sdk.js"></script>
+
+  <script>
+  /*
+    VORLAGE FÜR EIN NEUES SPIEL
+    ===========================
+    Kopiere diesen Ordner (z.B. nach games/mein-spiel/) und baue dein Spiel hier.
+
+    Das Wichtigste ist schon da:
+      - Das Spiel rechnet in einer festen Grösse (BREITE x HOEHE) und wird
+        automatisch auf jede Bildschirmgrösse skaliert (PC, Handy, Vollbild).
+      - Ein Game-Loop mit dt (Sekunden seit dem letzten Bild).
+      - Zustände: "bereit" -> "laeuft" -> "vorbei"
+      - Tastatur, Maus und Touch werden in Spielkoordinaten umgerechnet.
+      - SpielSDK.spielGestartet() und SpielSDK.spielVorbei(punkte) werden aufgerufen.
+
+    Das Beispielspiel: Klicke die Punkte, bevor die Zeit abläuft.
+    Ersetze update() und zeichne() durch dein eigenes Spiel.
+  */
+  {
+    const BREITE = 800, HOEHE = 500;   // Spielfeld in "Spiel-Pixeln"
+    const c = document.getElementById("c");
+    const x = c.getContext("2d");
+    let massstab = 1, versatzX = 0, versatzY = 0;
+
+    function groesse() {
+      const d = window.devicePixelRatio || 1;
+      c.width = innerWidth * d; c.height = innerHeight * d;
+      massstab = Math.min(innerWidth / BREITE, innerHeight / HOEHE);
+      versatzX = (innerWidth - BREITE * massstab) / 2;
+      versatzY = (innerHeight - HOEHE * massstab) / 2;
+      x.setTransform(d * massstab, 0, 0, d * massstab, d * versatzX, d * versatzY);
+    }
+    addEventListener("resize", groesse);
+    groesse();
+
+    // Bildschirm-Position -> Spiel-Position
+    const spielPos = (e) => ({ x: (e.clientX - versatzX) / massstab, y: (e.clientY - versatzY) / massstab });
+
+    /* ---------- Eingabe ---------- */
+    const tasten = {};
+    addEventListener("keydown", (e) => {
+      tasten[e.key] = true;
+      if (e.key === " " && zustand !== "laeuft") start();
+      if ([" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) e.preventDefault();
+    });
+    addEventListener("keyup", (e) => { tasten[e.key] = false; });
+    c.addEventListener("pointerdown", (e) => {
+      if (zustand !== "laeuft") { start(); return; }
+      klick(spielPos(e));
+    });
+
+    /* ---------- Spielzustand ---------- */
+    let zustand = "bereit", punkte = 0, zeit = 0, ziel = null;
+
+    function start() {
+      zustand = "laeuft"; punkte = 0; zeit = 20; neuesZiel();
+      SpielSDK.spielGestartet();
+    }
+    function ende() {
+      zustand = "vorbei";
+      SpielSDK.spielVorbei(punkte);
+    }
+    function neuesZiel() {
+      ziel = { x: 60 + Math.random() * (BREITE - 120), y: 80 + Math.random() * (HOEHE - 140), r: 34 };
+    }
+    function klick(p) {
+      if (ziel && Math.hypot(p.x - ziel.x, p.y - ziel.y) < ziel.r) { punkte += 1; neuesZiel(); }
+    }
+
+    function update(dt) {
+      if (zustand !== "laeuft") return;
+      zeit -= dt;
+      if (zeit <= 0) { zeit = 0; ende(); }
+    }
+
+    function zeichne() {
+      // Rand ausserhalb des Spielfelds
+      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#111827"; x.fillRect(0, 0, c.width, c.height); x.restore();
+      // Spielfeld
+      x.fillStyle = "#1f2a44"; x.fillRect(0, 0, BREITE, HOEHE);
+      if (ziel && zustand === "laeuft") {
+        x.fillStyle = "#ff5d73"; x.beginPath(); x.arc(ziel.x, ziel.y, ziel.r, 0, 7); x.fill();
+        x.fillStyle = "#fff"; x.beginPath(); x.arc(ziel.x, ziel.y, ziel.r * 0.4, 0, 7); x.fill();
+      }
+      x.fillStyle = "#fff"; x.font = "700 24px system-ui, sans-serif"; x.textBaseline = "top";
+      x.textAlign = "left"; x.fillText(`Punkte ${punkte}`, 20, 16);
+      x.textAlign = "right"; x.fillText(`Zeit ${zeit.toFixed(1)}`, BREITE - 20, 16);
+      if (zustand !== "laeuft") {
+        x.fillStyle = "rgba(0,0,0,.55)"; x.fillRect(0, 0, BREITE, HOEHE);
+        x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = "700 44px system-ui, sans-serif";
+        x.fillText(zustand === "vorbei" ? `${punkte} Punkte` : "Mein Spiel", BREITE / 2, HOEHE / 2 - 24);
+        x.font = "700 20px system-ui, sans-serif"; x.fillStyle = "#ffc94a";
+        x.fillText("Klicken oder Leertaste zum Starten", BREITE / 2, HOEHE / 2 + 28);
+      }
+    }
+
+    /* ---------- Game-Loop ---------- */
+    let vorher = performance.now();
+    function loop(jetzt) {
+      const dt = Math.min(0.05, (jetzt - vorher) / 1000); vorher = jetzt;
+      update(dt);
+      zeichne();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+  </script>
+</body>
+</html>
