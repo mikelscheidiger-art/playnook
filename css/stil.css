@@ -256,7 +256,32 @@ body:not(.saison-weihnachten) .geschenk { display: none; }
 .fuss-innen > div:not(.fuss-marke) { display: grid; align-content: start; gap: 6px; color: var(--leise); }
 .fuss a { text-decoration: none; }
 .fuss a:hover { color: var(--rot); }
-.fuss-unten { max-width: 1320px; margin: 0 auto; padding: 16px max(4vw, 16px) 32px; color: var(--leise); font-size: 14px; border-top: 1px solid var(--linie); }
+.fuss-unten { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; max-width: 1320px; margin: 0 auto; padding: 16px max(4vw, 16px) 32px; color: var(--leise); font-size: 14px; border-top: 1px solid var(--linie); }
+.version-link { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: var(--flaeche-2); border: 1px solid var(--linie); font-weight: 700; font-size: 13px; transition: border-color .15s, transform .2s var(--feder); }
+.version-link:hover { border-color: var(--rot); transform: translateY(-1px); }
+.version-neu { padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #3a2600; font-size: 11px; font-weight: 800; }
+
+/* ---------- Neuigkeiten ---------- */
+.neuigkeiten-intro { margin: -6px 0 26px; color: var(--leise); }
+.neuigkeiten-intro b { color: var(--ink); }
+.versionen { position: relative; display: grid; gap: 18px; max-width: 760px; margin: 0; padding: 0 0 0 30px; list-style: none; }
+.versionen::before { content: ""; position: absolute; left: 8px; top: 12px; bottom: 12px; width: 2px; background: var(--linie); border-radius: 2px; }
+.version { position: relative; padding: 20px 22px; border-radius: var(--radius); background: var(--flaeche); border: 1px solid var(--linie); box-shadow: 0 6px 18px var(--schatten); animation: rein .4s ease both; animation-delay: calc(var(--i) * 60ms); }
+.version::before { content: ""; position: absolute; left: -28px; top: 26px; width: 14px; height: 14px; border-radius: 50%; background: var(--flaeche); border: 3px solid var(--linie); }
+.version.aktuell { border-color: color-mix(in srgb, var(--rot) 45%, var(--linie)); }
+.version.aktuell::before { background: var(--rot); border-color: color-mix(in srgb, var(--rot) 30%, var(--flaeche)); box-shadow: 0 0 0 5px color-mix(in srgb, var(--rot) 18%, transparent); }
+.version-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.version-nr { font: 800 15px "Outfit", sans-serif; padding: 3px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); }
+.version-marke { padding: 3px 10px; border-radius: 999px; background: var(--rot); color: #fff; font-size: 12px; font-weight: 800; }
+.version time { margin-left: auto; color: var(--leise); font-size: 14px; }
+.version h2 { margin: 12px 0 10px; font-size: 21px; }
+.version ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.version ul li { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: start; gap: 10px; line-height: 1.5; }
+.art { justify-self: start; padding: 2px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.art-neu { background: color-mix(in srgb, var(--tanne) 16%, transparent); color: light-dark(var(--tanne), #6fe0b6); }
+.art-besser { background: color-mix(in srgb, #3b82f6 16%, transparent); color: light-dark(#2563eb, #93bbff); }
+.art-fix { background: color-mix(in srgb, var(--gold) 22%, transparent); color: light-dark(#8a5a00, var(--gold)); }
+@media (max-width: 520px) { .version ul li { grid-template-columns: minmax(0, 1fr); gap: 4px; } .version time { margin-left: 0; width: 100%; } }
 @media (max-width: 640px) { .fuss-innen { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fuss-marke { grid-column: 1 / -1; } }
 
 /* ---------- Konto / Login ---------- */

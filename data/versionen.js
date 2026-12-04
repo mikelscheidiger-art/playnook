@@ -1,0 +1,75 @@
+/*
+  Versionen und Änderungen
+  ------------------------
+  Die neueste Version steht immer ZUOBERST. Sie erscheint im Footer
+  und auf der Seite "Neuigkeiten" (#/neuigkeiten).
+
+  Neue Version eintragen:
+    {
+      version: "1.4.0",
+      datum: "2026-12-20",          // JJJJ-MM-TT
+      titel: "Kurzer Titel",
+      aenderungen: [
+        { art: "neu",    text: "Was ist dazugekommen?" },
+        { art: "besser", text: "Was wurde verbessert?" },
+        { art: "fix",    text: "Welcher Fehler wurde behoben?" }
+      ]
+    },
+
+  Faustregel für die Nummer:
+    1.4.0 -> 2.0.0  grosser Umbau
+    1.3.0 -> 1.4.0  neue Spiele oder Funktionen
+    1.3.0 -> 1.3.1  nur Fehler behoben / kleine Verbesserungen
+*/
+window.VERSIONEN = [
+  {
+    version: "1.3.0",
+    datum: "2026-12-04",
+    titel: "Neuigkeiten-Seite",
+    aenderungen: [
+      { art: "neu", text: "Die aktuelle Version steht jetzt unten auf jeder Seite." },
+      { art: "neu", text: "Neue Seite „Neuigkeiten“: Hier siehst du alle Versionen und was sich geändert hat." }
+    ]
+  },
+  {
+    version: "1.2.1",
+    datum: "2026-12-04",
+    titel: "Feinschliff für Schlittenflug und Puck-Duell",
+    aenderungen: [
+      { art: "fix", text: "Schlittenflug: Der Schlitten sinkt nicht mehr von allein nach unten, wenn die Maus über dem Spiel liegt." },
+      { art: "besser", text: "Puck-Duell: Die Tastatursteuerung ist ruhiger. Der Schläger fährt sanft an und bremst weich ab." }
+    ]
+  },
+  {
+    version: "1.2.0",
+    datum: "2026-12-04",
+    titel: "Vier neue Spiele",
+    aenderungen: [
+      { art: "neu", text: "Schlittenflug: Weihnachtsspiel im Retro-Pixel-Look mit 8-Bit-Musik. Wirf die Geschenke in die Kamine!" },
+      { art: "neu", text: "Neon-Brecher: Blöcke zertrümmern im Synthwave-Look, mit Leveln und Extras." },
+      { art: "neu", text: "Puck-Duell: Air-Hockey gegen den Computer oder zu zweit an einem Gerät." },
+      { art: "neu", text: "Juwelenfieber: Juwelen tauschen mit Streifen, Bomben und Regenbogen-Steinen." },
+      { art: "neu", text: "Neue Kategorie „Weihnachten“." }
+    ]
+  },
+  {
+    version: "1.1.0",
+    datum: "2026-12-04",
+    titel: "Anmelden und Speichern in der Cloud",
+    aenderungen: [
+      { art: "neu", text: "Anmelden mit E-Mail oder Google." },
+      { art: "neu", text: "Favoriten und Rekorde werden im Konto gespeichert und sind auf allen Geräten da." }
+    ]
+  },
+  {
+    version: "1.0.0",
+    datum: "2026-12-04",
+    titel: "Playnook ist online",
+    aenderungen: [
+      { art: "neu", text: "Startseite mit Kategorien, Suche und Weihnachts-Design." },
+      { art: "neu", text: "Favoriten, zuletzt gespielte Spiele und Rekorde." },
+      { art: "neu", text: "Das erste Spiel: Snake mit vier Modi." },
+      { art: "neu", text: "Spiele-SDK und Vorlage für eigene Spiele." }
+    ]
+  }
+];

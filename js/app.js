@@ -152,6 +152,43 @@
     </section>`;
   }
 
+  /* ---------- Versionen / Neuigkeiten ---------- */
+  const versionen = window.VERSIONEN || [];
+  const aktuelleVersion = versionen[0] ? versionen[0].version : "";
+  const GESEHEN_KEY = "playnook-version-gesehen";
+  const ART = { neu: "Neu", besser: "Verbessert", fix: "Behoben" };
+  const datumText = (d) => { const [j, m, t] = String(d).split("-").map(Number); return j ? new Date(j, m - 1, t).toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric" }) : ""; };
+  function versionAnzeigen() {
+    const el = $("#version");
+    if (!el || !aktuelleVersion) return;
+    let gesehen = null;
+    try { gesehen = localStorage.getItem(GESEHEN_KEY); } catch (e) {}
+    el.innerHTML = `Version ${esc(aktuelleVersion)}${gesehen !== aktuelleVersion ? '<span class="version-neu">Neu</span>' : ""}`;
+  }
+  function neuigkeitenSeite() {
+    aktuellesSpiel = null;
+    document.title = `Neuigkeiten – ${NAME}`;
+    document.body.classList.remove("startseite");
+    try { localStorage.setItem(GESEHEN_KEY, aktuelleVersion); } catch (e) {}
+    versionAnzeigen();
+    inhalt.innerHTML = `<section class="abschnitt seite-kopf neuigkeiten">
+      <h1>${ICON.klassiker}Neuigkeiten</h1>
+      <p class="neuigkeiten-intro">Was sich auf ${esc(NAME)} verändert hat. Aktuell: <b>Version ${esc(aktuelleVersion)}</b></p>
+      <ol class="versionen">${versionen.map((v, i) => `
+        <li class="version${i === 0 ? " aktuell" : ""}" style="--i:${i}">
+          <div class="version-kopf">
+            <span class="version-nr">v${esc(v.version)}</span>
+            ${i === 0 ? '<span class="version-marke">Aktuell</span>' : ""}
+            <time datetime="${esc(v.datum)}">${esc(datumText(v.datum))}</time>
+          </div>
+          <h2>${esc(v.titel)}</h2>
+          <ul>${(v.aenderungen || []).map((a) => `<li><span class="art art-${esc(a.art)}">${esc(ART[a.art] || a.art)}</span><span>${esc(a.text)}</span></li>`).join("")}</ul>
+        </li>`).join("")}
+      </ol>
+    </section>`;
+  }
+  versionAnzeigen();
+
   /* ---------- Spielseite ---------- */
   function spielseite(id) {
     const s = finde(id);
@@ -224,6 +261,7 @@
     const m = h.match(/^#\/spiel\/([\w-]+)/);
     if (m) spielseite(m[1]);
     else if (h === "#/favoriten") favoritenSeite();
+    else if (h === "#/neuigkeiten") neuigkeitenSeite();
     else startseite();
     favZahl();
     if (ohneScrollen !== true) window.scrollTo(0, 0);
