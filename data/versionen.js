@@ -23,6 +23,18 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.5.0",
+    datum: "2026-12-04",
+    titel: "Mehr Platz, mehr Spiel",
+    aenderungen: [
+      { art: "neu", text: "Seitenleiste mit Startseite, Favoriten, Neuigkeiten, allen Kategorien und der aktuellen Jahreszeit." },
+      { art: "neu", text: "Neben dem Spiel der Woche: „Neu & heiss“ bzw. „Weiterspielen“ und dein Spielstand mit Runden, Rekorden und Favoriten." },
+      { art: "neu", text: "Auf der Spielseite gibt es rechts Vorschläge „Das könnte dir gefallen“ und darunter alle Spiele." },
+      { art: "besser", text: "Die Seite nutzt jetzt auch grosse und sehr breite Bildschirme ganz aus." },
+      { art: "besser", text: "Das Spiel der Woche erscheint als grosse Karte, die Spielreihen werden immer ganz aufgefüllt." }
+    ]
+  },
+  {
     version: "1.4.0",
     datum: "2026-12-04",
     titel: "Neues Design mit Jahreszeiten",

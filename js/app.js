@@ -47,11 +47,18 @@
   const katIcon = (id) => ICON[id] || ICON.klassiker;
 
   /* ---------- Bausteine ---------- */
-  function karte(s, i = 0) {
-    return `<a class="karte" href="#/spiel/${esc(s.id)}" style="--farbe:${esc(s.farbe || "#e63946")};--i:${i}">
+  function karte(s, i = 0, gross = false) {
+    return `<a class="karte${gross ? " gross" : ""}" href="#/spiel/${esc(s.id)}" style="--farbe:${esc(s.farbe || "#e63946")};--i:${i}">
       <span class="karte-bild"><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span class="glanz"></span></span>
       ${s.neu ? '<span class="badge">Neu</span>' : ""}
       <span class="name">${esc(s.titel)}</span>
+    </a>`;
+  }
+  function mini(s, zusatz) {
+    return `<a class="mini" href="#/spiel/${esc(s.id)}" style="--farbe:${esc(s.farbe || "#e63946")}">
+      <img src="${esc(s.thumbnail)}" alt="" loading="lazy">
+      <span><b>${esc(s.titel)}</b><small>${zusatz || esc(s.kategorien.map(katName).join(" · "))}</small></span>
+      <i class="mini-play">${ICON.play}</i>
     </a>`;
   }
   const platzhalter = (i) => `<div class="platzhalter" style="--i:${i}">${D.platzhalterBild()}<span>Neues Spiel kommt bald</span></div>`;
@@ -66,10 +73,66 @@
       .join("")}</nav>`;
   }
 
-  function raster(liste, mitPlatzhaltern) {
-    let html = liste.map((s, i) => karte(s, i)).join("");
-    if (mitPlatzhaltern) for (let i = liste.length; i < 5; i++) html += platzhalter(i);
-    return `<div class="raster" id="raster">${html}</div>`;
+  function raster(liste, mitPlatzhaltern, ersteGross) {
+    const html = liste.map((s, i) => karte(s, i, ersteGross && i === 0)).join("");
+    return `<div class="raster"${mitPlatzhaltern ? " data-fuellen" : ""}>${html}</div>`;
+  }
+
+  /* Letzte Reihe des Rasters mit "Kommt bald"-Kisten auffüllen, damit nichts leer wirkt */
+  function rasterFuellen() {
+    for (const r of document.querySelectorAll(".raster[data-fuellen]")) {
+      for (const p of r.querySelectorAll(".platzhalter")) p.remove();
+      const spalten = getComputedStyle(r).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+      let zellen = 0;
+      for (const k of r.children) zellen += k.classList.contains("gross") ? 4 : 1;
+      const reihen = Math.max(Math.ceil(zellen / spalten), r.querySelector(".gross") ? 2 : 1);
+      const fehlen = reihen * spalten - zellen; // Reihen ganz auffüllen
+      let html = "";
+      for (let i = 0; i < fehlen; i++) html += platzhalter(r.children.length + i);
+      r.insertAdjacentHTML("beforeend", html);
+    }
+  }
+  let fuellTimer;
+  window.addEventListener("resize", () => { clearTimeout(fuellTimer); fuellTimer = setTimeout(rasterFuellen, 120); });
+
+  /* ---------- Seitenleiste ---------- */
+  function seitenleiste() {
+    const box = $("#seitenKats");
+    if (!box) return;
+    box.innerHTML = kategorien.map((k, i) => {
+      const n = spiele.filter((s) => s.kategorien.includes(k.id)).length;
+      return `<button type="button" class="seiten-kat" data-kat="${esc(k.id)}" style="--farbe:${katFarbe(i)}"><span class="seiten-kat-icon">${katIcon(k.id)}</span>${esc(k.name)}<small>${n}</small></button>`;
+    }).join("");
+    const t = D.thema;
+    $("#seitenSaison").innerHTML = `<span class="saison-zeichen">${t.zeichen}</span>
+      <b>${esc(t.name)}</b><small>${esc(D.feiertagsText())}</small>
+      <a href="#saisonWahl" class="saison-aendern">Jahreszeit ändern</a>`;
+  }
+  function seitenleisteMarkieren() {
+    const h = location.hash;
+    const route = h === "#/favoriten" ? "favoriten" : h === "#/neuigkeiten" ? "neuigkeiten" : /^#\/spiel\//.test(h) ? "" : "start";
+    for (const a of document.querySelectorAll("[data-route]")) a.classList.toggle("an", a.dataset.route === route);
+    for (const k of document.querySelectorAll(".seiten-kat")) k.classList.toggle("an", route === "start" && k.dataset.kat === filterKat);
+  }
+  const seitenBox = $(".seitenleiste");
+  if (seitenBox) seitenBox.addEventListener("click", (e) => {
+    const k = e.target.closest("[data-kat]");
+    if (k) { if (document.body.classList.contains("startseite")) kategorieWaehlen(k.dataset.kat, true); else { filterKat = k.dataset.kat; location.hash = "#/"; } return; }
+    if (e.target.closest(".saison-aendern")) { e.preventDefault(); $("#saisonWahl").scrollIntoView({ behavior: D.ruhig ? "auto" : "smooth", block: "center" }); }
+  });
+
+  /* Spielstand-Box */
+  function spielstand() {
+    const rekorde = spiele.filter((s) => S.rekord(s.id) > 0).length;
+    const runden = spiele.reduce((n, s) => n + S.anzahlGespielt(s.id), 0);
+    return `<div class="stand">
+      <h3>${ICON.pokal}Dein Spielstand</h3>
+      <div class="stand-werte">
+        <span><b>${runden}</b>Runden</span>
+        <span><b>${rekorde}</b>Rekorde</span>
+        <span><b>${S.favoriten().length}</b>Favoriten</span>
+      </div>
+    </div>`;
   }
 
   /* ---------- Startseite ---------- */
@@ -88,7 +151,7 @@
 
     if (held) {
       const marke = D.feiertagsText() || "Spiel der Woche";
-      html += `<section class="hero">
+      html += `<div class="oben"><div class="hero-huelle"><section class="hero">
         ${D.szene()}
         <div class="hero-text">
           <span class="marke"><i></i>${esc(marke)}</span>
@@ -103,14 +166,20 @@
           <img src="${esc(held.thumbnail)}" alt=""><span class="glanz"></span>
           <span class="hero-play">${ICON.play}</span>
         </a>
-      </section>`;
+      </section></div>
+      <aside class="seiten-spalte">
+        <div class="spalte-box">
+          <h3>${zuletzt.length ? ICON.neu + "Weiterspielen" : ICON.action + "Neu &amp; heiss"}</h3>
+          <div class="mini-liste">${(zuletzt.length ? zuletzt : spiele.filter((s) => s !== held).sort((a, b) => (b.neu ? 1 : 0) - (a.neu ? 1 : 0))).slice(0, 4)
+            .map((s) => mini(s, S.rekord(s.id) ? `Rekord: ${S.rekord(s.id)}` : "")).join("")}</div>
+        </div>
+        ${spielstand()}
+      </aside></div>`;
     }
-
-    if (zuletzt.length) html += reihe("Weiterspielen", ICON.neu, zuletzt);
 
     html += `<section class="abschnitt" id="alle"><h2>${filterKat === "alle" ? ICON.alle : katIcon(filterKat)}<span id="rasterTitel">${filterKat === "alle" ? "Alle Spiele" : esc(katName(filterKat))}</span></h2>
       ${chips()}
-      <div id="rasterBox">${gefiltert.length ? raster(gefiltert, filterKat === "alle") : '<p class="leer">In dieser Kategorie gibt es noch kein Spiel. Bald!</p>'}</div>
+      <div id="rasterBox">${gefiltert.length ? raster(gefiltert, true, filterKat === "alle") : '<p class="leer">In dieser Kategorie gibt es noch kein Spiel. Bald!</p>'}</div>
     </section>`;
 
     html += `<section class="abschnitt"><h2>${ICON.klassiker}Kategorien entdecken</h2><div class="kat-raster">${kategorien.map((k, i) => {
@@ -123,9 +192,10 @@
       </button>`;
     }).join("")}</div></section>`;
 
-    if (favoriten.length) html += reihe("Deine Favoriten", ICON.herz, favoriten);
+    if (favoriten.length) html += `<section class="abschnitt"><h2>${ICON.herz}Deine Favoriten</h2>${raster(favoriten, false)}</section>`;
     inhalt.innerHTML = html;
     D.parallax($(".hero"));
+    rasterFuellen();
   }
 
   /* Nur das Raster neu zeichnen, wenn eine Kategorie gewählt wird */
@@ -133,7 +203,9 @@
     filterKat = id;
     if (!document.body.classList.contains("startseite")) { location.hash = "#/"; return; }
     const gefiltert = spiele.filter((s) => id === "alle" || s.kategorien.includes(id));
-    $("#rasterBox").innerHTML = gefiltert.length ? raster(gefiltert, id === "alle") : '<p class="leer">In dieser Kategorie gibt es noch kein Spiel. Bald!</p>';
+    $("#rasterBox").innerHTML = gefiltert.length ? raster(gefiltert, true, id === "alle") : '<p class="leer">In dieser Kategorie gibt es noch kein Spiel. Bald!</p>';
+    rasterFuellen();
+    seitenleisteMarkieren();
     $("#rasterTitel").textContent = id === "alle" ? "Alle Spiele" : katName(id);
     $("#rasterTitel").previousElementSibling.outerHTML = id === "alle" ? ICON.alle : katIcon(id);
     for (const c of document.querySelectorAll(".chip")) {
@@ -150,8 +222,10 @@
     document.body.classList.remove("startseite");
     const favs = S.favoriten().map(finde).filter(Boolean);
     inhalt.innerHTML = `<section class="abschnitt seite-kopf"><h1>${ICON.herz}Deine Favoriten</h1>
-      ${favs.length ? raster(favs, false) : `<div class="leer-box">${ICON.herz}<p>Noch keine Favoriten. Klick bei einem Spiel auf <b>Merken</b>, dann erscheint es hier.</p><a class="knopf-gross klein" href="#/">Spiele entdecken</a></div>`}
-    </section>`;
+      ${favs.length ? raster(favs, true) : `<div class="leer-box">${ICON.herz}<p>Noch keine Favoriten. Klick bei einem Spiel auf <b>Merken</b>, dann erscheint es hier.</p><a class="knopf-gross klein" href="#/">Spiele entdecken</a></div>`}
+    </section>
+    <section class="abschnitt"><h2>${ICON.alle}Spiele entdecken</h2>${raster(spiele.filter((s) => !favs.includes(s)), true)}</section>`;
+    rasterFuellen();
   }
 
   /* ---------- Versionen / Neuigkeiten ---------- */
@@ -173,7 +247,8 @@
     document.body.classList.remove("startseite");
     try { localStorage.setItem(GESEHEN_KEY, aktuelleVersion); } catch (e) {}
     versionAnzeigen();
-    inhalt.innerHTML = `<section class="abschnitt seite-kopf neuigkeiten">
+    const neustes = spiele.find((s) => s.neu) || spiele[0];
+    inhalt.innerHTML = `<div class="news-layout"><section class="abschnitt seite-kopf neuigkeiten">
       <h1>${ICON.klassiker}Neuigkeiten</h1>
       <p class="neuigkeiten-intro">Was sich auf ${esc(NAME)} verändert hat. Aktuell: <b>Version ${esc(aktuelleVersion)}</b></p>
       <ol class="versionen">${versionen.map((v, i) => `
@@ -187,7 +262,19 @@
           <ul>${(v.aenderungen || []).map((a) => `<li><span class="art art-${esc(a.art)}">${esc(ART[a.art] || a.art)}</span><span>${esc(a.text)}</span></li>`).join("")}</ul>
         </li>`).join("")}
       </ol>
-    </section>`;
+    </section>
+    <aside class="seiten-spalte news-spalte">
+      <div class="spalte-box blick">
+        <h3>${ICON.alle}Auf einen Blick</h3>
+        <div class="stand-werte">
+          <span><b>${spiele.length}</b>Spiele</span>
+          <span><b>${kategorien.length}</b>Kategorien</span>
+          <span><b>${versionen.length}</b>Versionen</span>
+        </div>
+      </div>
+      ${neustes ? `<div class="spalte-box"><h3>${ICON.action}Zuletzt neu</h3><div class="mini-liste">${spiele.filter((s) => s.neu).slice(0, 4).map((s) => mini(s)).join("")}</div></div>` : ""}
+      ${spielstand()}
+    </aside></div>`;
   }
   versionAnzeigen();
 
@@ -204,7 +291,7 @@
     let aehnlich = spiele.filter((x) => x.id !== id && x.kategorien.some((k) => s.kategorien.includes(k)));
     if (aehnlich.length < 6) aehnlich = aehnlich.concat(spiele.filter((x) => x.id !== id && !aehnlich.includes(x)));
 
-    inhalt.innerHTML = `
+    inhalt.innerHTML = `<div class="spiel-layout">
       <section class="spielbereich">
         <div class="buehne" id="buehne" style="--farbe:${esc(s.farbe || "#e63946")}">
           <button class="cover" id="cover" aria-label="${esc(s.titel)} starten">
@@ -237,7 +324,13 @@
           <div><h2>Steuerung</h2><p>${esc(s.steuerung)}</p></div>
         </div>
       </section>
-      ${aehnlich.length ? `<section class="abschnitt"><h2>${ICON.alle}Weitere Spiele</h2>${raster(aehnlich.slice(0, 12), false)}</section>` : ""}`;
+      <aside class="seiten-spalte spiel-spalte">
+        <div class="spalte-box"><h3>${ICON.action}Das könnte dir gefallen</h3>
+          <div class="mini-liste">${aehnlich.slice(0, 6).map((x) => mini(x, S.rekord(x.id) ? `Rekord: ${S.rekord(x.id)}` : "")).join("")}</div>
+        </div>
+      </aside></div>
+      <section class="abschnitt"><h2>${ICON.alle}Alle Spiele</h2>${raster(spiele.filter((x) => x.id !== id), true)}</section>`;
+    rasterFuellen();
   }
 
   /* Spiel erst laden, wenn man auf "Spielen" klickt (wie bei Poki) */
@@ -266,6 +359,7 @@
     else if (h === "#/neuigkeiten") neuigkeitenSeite();
     else startseite();
     favZahl();
+    seitenleisteMarkieren();
     if (ohneScrollen !== true) window.scrollTo(0, 0);
   }
   function route() {
@@ -413,6 +507,7 @@
   });
   /* Jahreszeit wurde im Footer gewechselt: Startseite neu zeichnen */
   window.addEventListener("saison-geaendert", () => {
+    seitenleiste();
     if (!aktuellesSpiel) zeichneRoute(true);
     meldung(`Design: ${D.thema.name}`);
   });
@@ -428,5 +523,6 @@
     toastTimer = setTimeout(() => t.classList.remove("zeigen"), 2400);
   }
 
+  seitenleiste();
   zeichneRoute();
 }
