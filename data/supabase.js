@@ -14,6 +14,6 @@
   wie bisher nur im Browser gespeichert.
 */
 window.SUPABASE = {
-  url: "",
+  url: "https://abyswoaqcjtkhffwbjiz.supabase.co",
   anonKey: "sb_publishable_WrmDQRk2cSU2Ov0gbVQZcA_t5b1Oovk"
 };
