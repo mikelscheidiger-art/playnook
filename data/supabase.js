@@ -15,5 +15,5 @@
 */
 window.SUPABASE = {
   url: "",
-  anonKey: ""
+  anonKey: "sb_publishable_WrmDQRk2cSU2Ov0gbVQZcA_t5b1Oovk"
 };
