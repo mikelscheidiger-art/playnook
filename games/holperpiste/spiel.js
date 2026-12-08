@@ -793,62 +793,140 @@
   }
 
   /* Auto zeichnen (auch für die Garage) */
+  const NUMMER = { flitzer: 7, brummi: 4, rakete: 1, kraxler: 9 };
+  function linie(g, ax, ay, bx, by) { g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
+  /* Schraubenfeder als Zickzack zwischen zwei Punkten */
+  function federZeichnen(g, ax, ay, bx, by, breite, n) {
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    g.beginPath(); g.moveTo(ax, ay);
+    for (let i = 1; i < n * 2; i++) {
+      const u = i / (n * 2), o = (i % 2 ? 1 : -1) * breite / 2;
+      g.lineTo(ax + dx * u + nx * o, ay + dy * u + ny * o);
+    }
+    g.lineTo(bx, by); g.stroke();
+  }
   function autoZeichnen(g, a, Z, t, kaputt) {
     const c0 = Math.cos(Z.a), s0 = Math.sin(Z.a);
-    // Federbeine
-    g.lineCap = "round";
-    a.raeder.forEach(([lx, ly], i) => {
-      const R = Z.r ? Z.r[i] : Z.raeder[i];
-      const ax = Z.x + lx * c0 - (ly - 12) * s0, ay = Z.y + lx * s0 + (ly - 12) * c0;
-      g.strokeStyle = "#3a3f58"; g.lineWidth = 8; g.beginPath(); g.moveTo(ax, ay); g.lineTo(R.x, R.y); g.stroke();
-      g.strokeStyle = "#9aa3c0"; g.lineWidth = 3; g.beginPath(); g.moveTo(ax, ay); g.lineTo(R.x, R.y); g.stroke();
+    const welt = (lx, ly) => [Z.x + lx * c0 - ly * s0, Z.y + lx * s0 + ly * c0];
+    const rad = (i) => (Z.r ? Z.r[i] : Z.raeder[i]);
+    const hl = a.huelle;
+    let minX = 0, maxX = 0, minY = 0, maxY = 0;
+    for (const [px, py] of hl) { minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py); }
+    const mitteY = (minY + maxY) / 2;
+    g.lineCap = "round"; g.lineJoin = "round";
+
+    // 1) Schwingen (hinter der Karosserie): Drehpunkt am Rahmen, Ende an der Radnabe
+    a.raeder.forEach(([lx, , r], i) => {
+      const R = rad(i), innen = lx < 0 ? 1 : -1;
+      const [px, py] = welt(lx + innen * (r + 12), maxY - 4);
+      g.strokeStyle = "#1c1f30"; g.lineWidth = 10; linie(g, px, py, R.x, R.y);
+      g.strokeStyle = "#6a7290"; g.lineWidth = 4; linie(g, px, py, R.x, R.y);
+      g.fillStyle = "#1c1f30"; g.beginPath(); g.arc(px, py, 5, 0, 7); g.fill();
     });
-    // Räder
-    a.raeder.forEach(([, , r], i) => {
-      const R = Z.r ? Z.r[i] : Z.raeder[i];
-      g.save(); g.translate(R.x, R.y); g.rotate(R.dreh);
-      g.fillStyle = "#1b1d2b"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
-      g.fillStyle = "#2c2f44";
-      for (let k = 0; k < 10; k++) { g.save(); g.rotate(k * 0.628); g.fillRect(r - 5, -3, 5, 6); g.restore(); }
-      g.fillStyle = a.farbe2; g.beginPath(); g.arc(0, 0, r * 0.56, 0, 7); g.fill();
-      g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 3;
-      for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(k * 1.2566) * r * 0.5, Math.sin(k * 1.2566) * r * 0.5); g.stroke(); }
-      g.fillStyle = "#3a3f58"; g.beginPath(); g.arc(0, 0, r * 0.18, 0, 7); g.fill();
-      g.restore();
-    });
+
+    // 2) Überrollbügel und Fahrer (hinter der Karosserie)
     g.save(); g.translate(Z.x, Z.y); g.rotate(Z.a);
     const [kx, ky, kr] = a.kopf;
-    // Fahrer
+    g.strokeStyle = "#1c1f30"; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(kx - 20, minY + 4); g.lineTo(kx - 17, ky - kr - 3); g.lineTo(kx + 4, ky - kr - 6); g.stroke();
+    g.strokeStyle = "#c9cfe3"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(kx - 20, minY + 4); g.lineTo(kx - 17, ky - kr - 3); g.lineTo(kx + 4, ky - kr - 6); g.stroke();
+    // Körper und Arme zum Lenkrad
     g.fillStyle = "#2b3150"; g.beginPath(); g.roundRect(kx - 10, ky + 8, 20, 30, 8); g.fill();
-    g.strokeStyle = "#2b3150"; g.lineWidth = 7; g.beginPath(); g.moveTo(kx + 4, ky + 18); g.lineTo(kx + 22, ky + 26); g.stroke();
+    g.fillStyle = a.farbe2; g.fillRect(kx - 10, ky + 14, 20, 4);
+    g.strokeStyle = "#1c1f30"; g.lineWidth = 3; g.beginPath(); g.arc(kx + 22, ky + 22, 6, 0, 7); g.stroke();
+    g.strokeStyle = "#2b3150"; g.lineWidth = 7; linie(g, kx + 3, ky + 16, kx + 19, ky + 21);
+    g.fillStyle = "#ffd0a8"; g.beginPath(); g.arc(kx + 19, ky + 21, 3.5, 0, 7); g.fill();
+    // Kopf mit Helm, Streifen und Visier
     g.fillStyle = "#ffd0a8"; g.beginPath(); g.arc(kx, ky, kr - 1, 0, 7); g.fill();
-    g.fillStyle = a.helm; g.beginPath(); g.arc(kx, ky - 2, kr + 1, Math.PI * 0.95, Math.PI * 2.15); g.fill();
-    g.fillStyle = "#2a2f4a"; g.beginPath(); g.roundRect(kx + 2, ky - 3, kr - 1, 6, 3); g.fill();
+    g.fillStyle = a.helm; g.beginPath(); g.arc(kx, ky - 1, kr + 1, Math.PI * 0.92, Math.PI * 2.12); g.closePath(); g.fill();
+    g.fillStyle = a.farbe; g.fillRect(kx - 3, ky - kr - 1, 6, kr - 1);
+    g.fillStyle = "#1c2140"; g.beginPath(); g.roundRect(kx + 1, ky - 4, kr + 1, 7, 3); g.fill();
+    g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(kx + 4, ky - 3, 5, 2);
     if (kaputt) {
-      g.strokeStyle = "#2a2f4a"; g.lineWidth = 2.5;
-      for (const ox of [3, 9]) { g.beginPath(); g.moveTo(kx + ox - 3, ky - 3); g.lineTo(kx + ox + 3, ky + 3); g.moveTo(kx + ox + 3, ky - 3); g.lineTo(kx + ox - 3, ky + 3); g.stroke(); }
+      g.strokeStyle = "#ffffff"; g.lineWidth = 2;
+      for (const ox of [5, 11]) { linie(g, kx + ox - 2, ky - 2, kx + ox + 2, ky + 2); linie(g, kx + ox + 2, ky - 2, kx + ox - 2, ky + 2); }
     }
-    // Windschutzscheibe
-    const hl = a.huelle;
-    g.fillStyle = "rgba(190,230,255,.55)"; g.strokeStyle = "#2a2f4a"; g.lineWidth = 3;
+    // Windschutzscheibe mit Rahmen und Spiegel
+    g.fillStyle = "rgba(190,230,255,.55)"; g.strokeStyle = "#1c1f30"; g.lineWidth = 3;
     g.beginPath(); g.moveTo(kx + 18, ky + 26); g.lineTo(kx + 26, ky + 2); g.lineTo(kx + 32, ky + 4); g.lineTo(kx + 30, ky + 26); g.closePath(); g.fill(); g.stroke();
-    // Karosserie
-    let minY = 0, maxY = 0; for (const [, py] of hl) { minY = Math.min(minY, py); maxY = Math.max(maxY, py); }
+    g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(kx + 25, ky + 8, 2, 8);
+    g.fillStyle = "#1c1f30"; g.fillRect(kx + 30, ky + 6, 7, 4);
+
+    // 3) Karosserie
     const grad = g.createLinearGradient(0, minY, 0, maxY);
-    grad.addColorStop(0, hell(a.farbe, 0.25)); grad.addColorStop(1, hell(a.farbe, -0.25));
-    g.fillStyle = grad; g.strokeStyle = "rgba(20,24,45,.75)"; g.lineWidth = 3.5; g.lineJoin = "round";
+    grad.addColorStop(0, hell(a.farbe, 0.3)); grad.addColorStop(0.55, a.farbe); grad.addColorStop(1, hell(a.farbe, -0.35));
+    g.fillStyle = grad; g.strokeStyle = "#141a33"; g.lineWidth = 3.5;
     g.beginPath(); hl.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.closePath(); g.fill(); g.stroke();
-    // Streifen
     g.save(); g.clip();
-    g.fillStyle = a.farbe2; g.fillRect(-90, (minY + maxY) / 2 - 3, 180, 7);
-    g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(-90, minY, 180, 5);
+    // Radkästen (dunkel), damit man in die Federung sieht
+    for (const [lx, ly, r] of a.raeder) { g.fillStyle = "#1c1f30"; g.beginPath(); g.arc(lx, ly + 2, r + 7, Math.PI, 0); g.fill(); }
+    // Streifen, Glanz, Unterboden
+    g.fillStyle = a.farbe2; g.fillRect(minX - 5, mitteY - 3, maxX - minX + 10, 6);
+    g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(minX - 5, minY, maxX - minX + 10, 4);
+    g.fillStyle = "rgba(10,14,30,.45)"; g.fillRect(minX - 5, maxY - 5, maxX - minX + 10, 6);
+    // Tür mit Griff
+    g.strokeStyle = "rgba(20,26,51,.55)"; g.lineWidth = 2;
+    g.strokeRect(kx - 15, minY + 7, 34, maxY - minY - 13);
+    g.fillStyle = "#141a33"; g.fillRect(kx + 11, minY + 10, 6, 3);
+    // Nieten
+    g.fillStyle = "rgba(20,26,51,.5)";
+    for (let nx = minX + 10; nx < maxX - 6; nx += 14) g.fillRect(nx, maxY - 9, 2, 2);
     g.restore();
-    // Licht vorne, Auspuff hinten
+    // Startnummer
+    const nrX = kx + 1;
+    g.fillStyle = "#ffffff"; g.strokeStyle = "#141a33"; g.lineWidth = 2;
+    g.beginPath(); g.arc(nrX, mitteY, 8, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = "#141a33"; g.font = "700 12px 'Pixelify Sans', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(String(NUMMER[a.id] || 1), nrX, mitteY + 1);
+    // Scheinwerfer vorne, Rücklicht und Auspuff hinten
     const vorne = hl.reduce((m, p) => (p[0] > m[0] ? p : m), hl[0]);
-    g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(vorne[0] - 6, vorne[1] - 4, 5, 0, 7); g.fill();
+    g.fillStyle = "#141a33"; g.beginPath(); g.arc(vorne[0] - 7, vorne[1] - 5, 6.5, 0, 7); g.fill();
+    g.fillStyle = "#fff6b0"; g.beginPath(); g.arc(vorne[0] - 7, vorne[1] - 5, 4.5, 0, 7); g.fill();
+    g.fillStyle = "#ffffff"; g.fillRect(vorne[0] - 9, vorne[1] - 8, 2, 2);
     const hinten = hl.reduce((m, p) => (p[0] < m[0] ? p : m), hl[0]);
-    g.fillStyle = "#3a3f58"; g.fillRect(hinten[0] - 10, hinten[1] + 4, 14, 7);
+    g.fillStyle = "#ff3b4e"; g.fillRect(hinten[0] + 1, hinten[1] - 8, 5, 6);
+    g.fillStyle = "#3a3f58"; g.fillRect(hinten[0] - 10, maxY - 6, 16, 6);
+    g.fillStyle = "#141a33"; g.fillRect(hinten[0] - 12, maxY - 6, 3, 6);
     g.restore();
+
+    // 5) Räder vorne drauf: Reifen mit Profil, Flanke, Felge mit Speichen und Schrauben
+    a.raeder.forEach(([, , r], i) => {
+      const R = rad(i);
+      g.save(); g.translate(R.x, R.y); g.rotate(R.dreh);
+      g.fillStyle = "#15172a"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      g.fillStyle = "#2f3450";
+      const n = Math.round(r * 0.7);
+      for (let k = 0; k < n; k++) { g.save(); g.rotate(k * Math.PI * 2 / n); g.fillRect(r - 5, -2.5, 5, 5); g.restore(); }
+      g.fillStyle = "#23263d"; g.beginPath(); g.arc(0, 0, r * 0.76, 0, 7); g.fill();
+      g.fillStyle = hell(a.farbe2, -0.35); g.beginPath(); g.arc(0, 0, r * 0.58, 0, 7); g.fill();
+      g.fillStyle = a.farbe2;
+      for (let k = 0; k < 5; k++) { g.save(); g.rotate(k * 1.2566); g.fillRect(-2.5, 0, 5, r * 0.55); g.restore(); }
+      g.beginPath(); g.arc(0, 0, r * 0.58, 0, 7); g.lineWidth = 2.5; g.strokeStyle = a.farbe2; g.stroke();
+      g.fillStyle = "#3a3f58"; g.beginPath(); g.arc(0, 0, r * 0.2, 0, 7); g.fill();
+      g.fillStyle = "#c9cfe3";
+      for (let k = 0; k < 5; k++) { const w = k * 1.2566 + 0.63; g.fillRect(Math.cos(w) * r * 0.32 - 1, Math.sin(w) * r * 0.32 - 1, 2, 2); }
+      g.restore();
+    });
+    // 4) Federbeine: Dämpfer und Schraubenfeder vom Rahmen zur Radnabe (über dem Rad, damit man das Einfedern sieht)
+    a.raeder.forEach(([lx, , r], i) => {
+      const R = rad(i), innen = lx < 0 ? 1 : -1;
+      const [ox, oy] = welt(lx + innen * 8, minY + 6);
+      const dx = R.x - ox, dy = R.y - oy, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+      // Dämpfer: dickes Rohr oben, dünne Kolbenstange unten
+      const rohr = Math.min(l * 0.55, 18);
+      g.strokeStyle = "#1c1f30"; g.lineWidth = 8; linie(g, ox, oy, ox + ux * rohr, oy + uy * rohr);
+      g.strokeStyle = "#ff9a3c"; g.lineWidth = 4; linie(g, ox, oy, ox + ux * rohr, oy + uy * rohr);
+      g.strokeStyle = "#d9dfef"; g.lineWidth = 3; linie(g, ox + ux * rohr, oy + uy * rohr, R.x, R.y);
+      // Feder (wird beim Einfedern sichtbar enger)
+      g.strokeStyle = "#141a33"; g.lineWidth = 4.5; federZeichnen(g, ox + ux * 4, oy + uy * 4, R.x - ux * 7, R.y - uy * 7, 12, 6);
+      g.strokeStyle = "#ffe14d"; g.lineWidth = 2.2; federZeichnen(g, ox + ux * 4, oy + uy * 4, R.x - ux * 7, R.y - uy * 7, 12, 6);
+      g.fillStyle = "#141a33"; g.beginPath(); g.arc(ox, oy, 4, 0, 7); g.fill();
+      // Nabe vorne drauf
+      g.fillStyle = "#141a33"; g.beginPath(); g.arc(R.x, R.y, r * 0.24, 0, 7); g.fill();
+      g.fillStyle = "#c9cfe3"; g.beginPath(); g.arc(R.x, R.y, r * 0.13, 0, 7); g.fill();
+    });
+
   }
   function hell(hex, f) {
     const n = parseInt(hex.slice(1), 16);

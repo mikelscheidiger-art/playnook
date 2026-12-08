@@ -166,11 +166,22 @@
   /* Bodenhöhe an einer Stelle (für Münzen und Felsen) */
   Bauer.prototype.bodenY = function (x) {
     let best = null;
-    for (const s of this.segs) {
-      const a = Math.min(s.ax, s.bx), b = Math.max(s.ax, s.bx);
-      if (b - a < 1 || x < a || x > b) continue;
-      const y = s.ay + (s.by - s.ay) * (x - s.ax) / (s.bx - s.ax);
+    const pruefe = (ax, ay, bx, by) => {
+      const a = Math.min(ax, bx), b = Math.max(ax, bx);
+      if (b - a < 1 || x < a || x > b) return;
+      if (Math.abs(by - ay) > (b - a) * 3) return; // Wände zählen nicht als Boden
+      const y = ay + (by - ay) * (x - ax) / (bx - ax);
       if (best === null || y < best) best = y;
+    };
+    for (const s of this.segs) pruefe(s.ax, s.ay, s.bx, s.by);
+    // Brückenbretter, Plattformen und Wippen (in ihrer Ausgangslage) sind auch Boden
+    if (best === null) {
+      for (const k of this.koerper) {
+        const c = Math.cos(k.th || 0), sn = Math.sin(k.th || 0);
+        for (const [ax, ay, bx, by] of k.segs) {
+          pruefe(k.x + ax * c - ay * sn, k.y + ax * sn + ay * c, k.x + bx * c - by * sn, k.y + bx * sn + by * c);
+        }
+      }
     }
     return best;
   };
@@ -193,8 +204,9 @@
       if (this.tiefe[i] !== undefined) tiefste = Math.max(tiefste, this.tiefe[i]);
     }
     for (const [x, ueber] of this.muenzWunsch) {
-      const y = this.bodenY(x);
-      this.muenzListe.push([x, (y === null ? this.y : y) - ueber]);
+      let y = this.bodenY(x);
+      for (let d = 20; y === null && d < 1200; d += 20) y = this.bodenY(x - d);
+      this.muenzListe.push([x, (y === null ? 0 : y) - ueber]);
     }
     const baelle = this.baelle.map((b) => {
       const y = this.bodenY(b.dx);

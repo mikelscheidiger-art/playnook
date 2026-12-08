@@ -119,7 +119,14 @@
 
     /* ---------- Zustand ---------- */
     let modus = localStorage.getItem("puck-modus") || "cpu", stufe = localStorage.getItem("puck-stufe") || "mittel";
-    const STUFEN = { leicht: { max: 520, reakt: 0.14, fehler: 50 }, mittel: { max: 850, reakt: 0.06, fehler: 22 }, schwer: { max: 1250, reakt: 0.015, fehler: 6 } };
+    // max = Tempo des Computers, reakt = Denkpause (s), fehler = Ungenauigkeit (px),
+    // deckung = wie gut er dem Puck vor dem Tor folgt, heim = Abstand vom Tor, abfang = Chance, einen schnellen Schuss richtig zu lesen,
+    // traeumt = Chance, kurz nicht aufzupassen
+    const STUFEN = {
+      leicht: { max: 340, reakt: 0.24, fehler: 85, deckung: 0.22, heim: 190, abfang: 0.35, traeumt: 0.1 },
+      mittel: { max: 600, reakt: 0.12, fehler: 45, deckung: 0.36, heim: 150, abfang: 0.65, traeumt: 0.03 },
+      schwer: { max: 900, reakt: 0.06, fehler: 22, deckung: 0.42, heim: 130, abfang: 0.8, traeumt: 0 }
+    };
     let zustand = "menu", toreB = 0, toreR = 0, zeit = 0, pausePuck = 0, torFlash = 0, torSeite = 0, wackeln = 0, torText = 0;
     const puck = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: 22, spur: [] };
     const blau = { x: 150, y: H / 2, vx: 0, vy: 0, r: 38, zx: 150, zy: H / 2, farbe: "#39a7ff", seite: -1 };
@@ -228,13 +235,15 @@
       cpuDenk -= dt;
       if (cpuDenk > 0) return;
       cpuDenk = st.reakt;
-      const torX = W - RAND, heimX = W - 110;
+      // Manchmal träumt der Computer kurz (vor allem auf Leicht): Chance für dich!
+      if (Math.random() < st.traeumt) { cpuDenk = zufall(0.5, 0.9); return; }
+      const torX = W - RAND, heimX = W - st.heim;
       const fehler = () => zufall(-st.fehler, st.fehler);
       if (puck.x < W / 2 - 10) {
         // Verteidigung: zwischen Puck und Tor stehen
         const t = 0.5;
-        cpuZiel = { x: heimX, y: H / 2 + (puck.y - H / 2) * 0.45 + fehler() };
-      } else if (puck.vx > 250 && puck.x < rot.x) {
+        cpuZiel = { x: heimX, y: H / 2 + (puck.y - H / 2) * st.deckung + fehler() };
+      } else if (puck.vx > 250 && puck.x < rot.x && Math.random() < st.abfang) {
         // Puck kommt schnell: Linie halten
         const tZeit = (heimX - puck.x) / puck.vx;
         let py = puck.y + puck.vy * tZeit;
@@ -289,7 +298,7 @@
         schlaegerBewegen(blau, h); schlaegerBewegen(rot, h);
         if (pausePuck > 0) continue;
         puck.x += puck.vx * h; puck.y += puck.vy * h;
-        const reib = Math.pow(0.55, h);
+        const reib = Math.pow(0.72, h);
         puck.vx *= reib; puck.vy *= reib;
         // Banden
         if (puck.y < RAND + puck.r) { puck.y = RAND + puck.r; if (puck.vy < 0) { Ton.bande(Math.abs(puck.vy)); puck.vy = -puck.vy * 0.9; } }
@@ -434,6 +443,8 @@
     function schleife(t) { const dt = Math.max(0, Math.min(0.033, (t - vorher) / 1000)); vorher = t; update(dt); zeichnen(); requestAnimationFrame(schleife); }
     menuZeigen();
     requestAnimationFrame(schleife);
+    // Für Tests
+    window.__pd = { blau, rot, puck, update, starten, set stufe(v) { stufe = v; }, get tore() { return [toreB, toreR]; }, get zustand() { return zustand; } };
   })();
   </script>
 </body>

@@ -202,7 +202,7 @@
         endeT += dt;
         // ganzer Turm ins Bild
         const hoehe = S.bloecke.length * BH + 60;
-        const z = Math.min(1, (H - 260) / hoehe);
+        const z = Math.min(1, (BODEN - 300) / hoehe);
         zoom += (z - zoom) * Math.min(1, dt * 2.5);
         kam += (0 - kam) * Math.min(1, dt * 2.5);
       }
