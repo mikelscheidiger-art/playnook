@@ -400,7 +400,7 @@
   L(2, "Lawinenpass", 27, (b) => {
     b.flach(900).felsgrube(240, 800, 240, [[0.6, 50], [0.9, 44]]).flach(200);
     b.eis().hang(900, -240).eis(false).boost(240).schanze(280, 90).luecke(640, 90).bogen(-700, 6, 640, 180, 60);
-    b.flach(800).felsgrube(260, 1000, 320, [[0.5, 56], [0.8, 50], [1, 44]]).flach(300);
+    b.flach(1500).felsgrube(260, 1000, 320, [[0.5, 56], [0.8, 50], [1, 44]]).flach(300);
     b.eis().hang(800, -320).eis(false).flach(300).ziel();
   });
   L(2, "Himmelsleiter", 29, (b) => {
