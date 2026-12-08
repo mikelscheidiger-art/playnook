@@ -1,5 +1,5 @@
 /*
-  Holperpiste – Physik
+  Bumpy Ride – Physik
   --------------------
   Eine kleine, eigene 2D-Fahrphysik:
     - Karosserie = starrer Körper (Position, Winkel, Drehgeschwindigkeit)

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minefield</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../sdk/retro.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1f3a2a; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    body { display: grid; place-items: center; }
+    canvas { display: block; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script src="../../sdk/retro-kit.js"></script>
+  <script>
+  /*
+    MINEFIELD
+    Logik-Rätsel: Grab alle Felder auf, unter denen keine Mine liegt.
+    Die Zahl sagt, wie viele Minen in den 8 Nachbarfeldern liegen.
+    Fahne setzen: Rechtsklick, lange drücken oder Fahnen-Modus.
+    Auf eine Zahl tippen, um die Nachbarn aufzudecken, wenn genug Fahnen daneben stehen.
+  */
+  (() => {
+    "use strict";
+    const W = 360, H = 640;
+    const L = Retro.leinwand(document.getElementById("c"), W, H), x = L.x;
+    const T = Retro.ton, R = Retro.zufall;
+    const txt = (s, X, Y, o) => Retro.text(x, s, X, Y, o);
+    const STUFEN = {
+      leicht: { name: "Leicht", sp: 9, ze: 9, minen: 10, basis: 300, limit: 120, faktor: 5 },
+      mittel: { name: "Mittel", sp: 12, ze: 14, minen: 28, basis: 800, limit: 300, faktor: 4 },
+      schwer: { name: "Schwer", sp: 14, ze: 18, minen: 50, basis: 2000, limit: 600, faktor: 3 }
+    };
+    const ZAHLFARBEN = ["", "#2f6fe0", "#2b9a3e", "#e0383e", "#7b3fd1", "#a3361f", "#1c9aa0", "#1b1d2b", "#6b6f80"];
+
+    let zustand = "menu", stufe = Retro.speicher.lesen("minefield-stufe", "leicht");
+    let S = null, zeit = 0, fahnenModus = false, teile = [];
+    let beste = Retro.speicher.lesen("minefield-beste", {});
+
+    /* ---------- Spielfeld ---------- */
+    function neuesSpiel(st) {
+      stufe = st; Retro.speicher.schreiben("minefield-stufe", st);
+      const s = STUFEN[st];
+      const zelle = Math.min(Math.floor(340 / s.sp), Math.floor(440 / s.ze));
+      S = {
+        s, zelle, ox: Math.floor((W - s.sp * zelle) / 2), oy: 112 + Math.floor((440 - s.ze * zelle) / 2),
+        feld: [], gelegt: false, offen: 0, fahnen: 0, t: 0, laeuft: false, ende: null, endeT: 0, punkte: 0, explosionen: []
+      };
+      for (let i = 0; i < s.sp * s.ze; i++) S.feld.push({ mine: false, n: 0, offen: false, fahne: false, falsch: false, knall: -1 });
+      fahnenModus = false; teile = [];
+      zustand = "spiel";
+    }
+    const idx = (c, r) => r * S.s.sp + c;
+    function nachbarn(c, r, f) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const cc = c + dx, rr = r + dy;
+        if (cc >= 0 && rr >= 0 && cc < S.s.sp && rr < S.s.ze) f(cc, rr);
+      }
+    }
+    /* Minen erst nach dem ersten Tippen legen: das erste Feld und seine Nachbarn sind immer frei */
+    function minenLegen(c0, r0) {
+      const frei = new Set([idx(c0, r0)]);
+      nachbarn(c0, r0, (c, r) => frei.add(idx(c, r)));
+      let n = S.s.minen;
+      while (n > 0) {
+        const i = Math.floor(Math.random() * S.feld.length);
+        if (frei.has(i) || S.feld[i].mine) continue;
+        S.feld[i].mine = true; n--;
+      }
+      for (let r = 0; r < S.s.ze; r++) for (let c = 0; c < S.s.sp; c++) {
+        let n2 = 0; nachbarn(c, r, (cc, rr) => { if (S.feld[idx(cc, rr)].mine) n2++; });
+        S.feld[idx(c, r)].n = n2;
+      }
+      S.gelegt = true; S.laeuft = true;
+      SpielSDK.spielGestartet();
+    }
+    function aufdecken(c, r) {
+      const f = S.feld[idx(c, r)];
+      if (f.offen || f.fahne) return;
+      if (f.mine) { verloren(c, r); return; }
+      // Flächenfüllung für leere Felder
+      const stapel = [[c, r]];
+      let anz = 0;
+      while (stapel.length) {
+        const [cc, rr] = stapel.pop();
+        const g = S.feld[idx(cc, rr)];
+        if (g.offen || g.fahne || g.mine) continue;
+        g.offen = true; S.offen++; anz++;
+        if (g.n === 0) nachbarn(cc, rr, (a, b) => { if (!S.feld[idx(a, b)].offen) stapel.push([a, b]); });
+      }
+      if (anz > 3) T.piep(520, 0.12, "triangle", 0.05, 900); else T.piep(700 + Math.random() * 100, 0.04, "square", 0.025);
+      if (S.offen === S.s.sp * S.s.ze - S.s.minen) gewonnen();
+    }
+    function akkord(c, r) {
+      const f = S.feld[idx(c, r)];
+      if (!f.offen || !f.n) return;
+      let fl = 0; nachbarn(c, r, (a, b) => { if (S.feld[idx(a, b)].fahne) fl++; });
+      if (fl !== f.n) { T.piep(160, 0.06, "square", 0.02); return; }
+      nachbarn(c, r, (a, b) => { if (!S.ende) aufdecken(a, b); });
+    }
+    function fahne(c, r) {
+      const f = S.feld[idx(c, r)];
+      if (f.offen || S.ende) return;
+      f.fahne = !f.fahne; S.fahnen += f.fahne ? 1 : -1;
+      T.piep(f.fahne ? 880 : 440, 0.06, "square", 0.03, f.fahne ? 1320 : 330);
+    }
+    function aktion(c, r, alsFahne) {
+      if (S.ende) return;
+      if (!S.gelegt) { if (alsFahne) return; minenLegen(c, r); }
+      const f = S.feld[idx(c, r)];
+      if (alsFahne) fahne(c, r);
+      else if (f.offen) akkord(c, r);
+      else aufdecken(c, r);
+    }
+    function verloren(c, r) {
+      S.ende = "verloren"; S.laeuft = false; S.endeT = 0;
+      // Kettenreaktion: Minen explodieren der Reihe nach, von der getroffenen aus
+      for (let rr = 0; rr < S.s.ze; rr++) for (let cc = 0; cc < S.s.sp; cc++) {
+        const f = S.feld[idx(cc, rr)];
+        if (f.mine && !f.fahne) f.knall = Math.hypot(cc - c, rr - r) * 0.07;
+        if (!f.mine && f.fahne) f.falsch = true;
+      }
+      S.feld[idx(c, r)].knall = 0;
+      S.punkte = S.offen;
+      T.rauschen(0.7, 0.25, 700);
+      SpielSDK.spielVorbei(S.punkte);
+    }
+    function gewonnen() {
+      S.ende = "gewonnen"; S.laeuft = false; S.endeT = 0;
+      for (const f of S.feld) if (f.mine && !f.fahne) { f.fahne = true; S.fahnen++; }
+      const s = S.s;
+      S.punkte = s.basis + Math.max(0, Math.round((s.limit - S.t) * s.faktor));
+      const alt = beste[stufe];
+      S.neueBestzeit = !alt || S.t < alt;
+      if (S.neueBestzeit) { beste[stufe] = Math.round(S.t * 10) / 10; Retro.speicher.schreiben("minefield-beste", beste); }
+      for (let i = 0; i < 80; i++) teile.push({ x: R(0, W), y: R(-200, 0), vx: R(-30, 30), vy: R(60, 160), l: R(2, 4), f: ["#ffd34a", "#ff5d73", "#41d9ff", "#7bd88f", "#ffffff"][i % 5], g: R(2, 4) | 0 });
+      T.melodie([523, 659, 784, 1047, 784, 1047, 1319], 0.1, "square", 0.05);
+      SpielSDK.spielVorbei(S.punkte);
+    }
+
+    /* ---------- Knöpfe ---------- */
+    const KNOEPFE = {
+      menu: [
+        { id: "leicht", x: 60, y: 250, w: 240, h: 56 },
+        { id: "mittel", x: 60, y: 322, w: 240, h: 56 },
+        { id: "schwer", x: 60, y: 394, w: 240, h: 56 }
+      ],
+      spiel: [
+        { id: "zurueck", x: 12, y: 12, w: 40, h: 40 },
+        { id: "neu", x: W / 2 - 20, y: 12, w: 40, h: 40 },
+        { id: "modus", x: 70, y: 572, w: 220, h: 52 },
+        { id: "ton", x: W - 52, y: 580, w: 40, h: 40 }
+      ]
+    };
+    const drin = (p, k) => p.x >= k.x && p.x <= k.x + k.w && p.y >= k.y && p.y <= k.y + k.h;
+    function knopfZeichnen(k, text, an, o) {
+      o = o || {};
+      x.fillStyle = "#0f1c14"; x.fillRect(k.x + 4, k.y + 4, k.w, k.h);
+      x.fillStyle = an ? "#ffd34a" : (o.farbe || "#f4efe0"); x.fillRect(k.x, k.y, k.w, k.h);
+      x.fillStyle = "#0f1c14"; x.fillRect(k.x, k.y, k.w, 3); x.fillRect(k.x, k.y + k.h - 3, k.w, 3); x.fillRect(k.x, k.y, 3, k.h); x.fillRect(k.x + k.w - 3, k.y, 3, k.h);
+      if (text) txt(text, k.x + k.w / 2, k.y + k.h / 2 + 1, { groesse: o.groesse || 18, farbe: "#1b1d2b", schatten: false, dick: true });
+    }
+
+    /* ---------- Eingabe ---------- */
+    let druck = null;
+    const c = document.getElementById("c");
+    c.addEventListener("contextmenu", (e) => e.preventDefault());
+    function zelleBei(p) {
+      if (!S) return null;
+      const cc = Math.floor((p.x - S.ox) / S.zelle), rr = Math.floor((p.y - S.oy) / S.zelle);
+      if (cc < 0 || rr < 0 || cc >= S.s.sp || rr >= S.s.ze) return null;
+      return [cc, rr];
+    }
+    c.addEventListener("pointerdown", (e) => {
+      T.init();
+      const p = L.pos(e);
+      if (zustand === "menu") {
+        for (const k of KNOEPFE.menu) if (drin(p, k)) { neuesSpiel(k.id); T.piep(660, 0.08, "square", 0.04); }
+        return;
+      }
+      for (const k of KNOEPFE.spiel) if (drin(p, k)) {
+        if (k.id === "zurueck") { zustand = "menu"; S = null; }
+        else if (k.id === "neu") neuesSpiel(stufe);
+        else if (k.id === "modus") { fahnenModus = !fahnenModus; T.piep(fahnenModus ? 880 : 660, 0.06, "square", 0.03); }
+        else if (k.id === "ton") T.umschalten();
+        return;
+      }
+      if (S && S.ende) { if (S.endeT > 0.8) neuesSpiel(stufe); return; }
+      const z = zelleBei(p);
+      if (!z) return;
+      if (e.button === 2) { aktion(z[0], z[1], true); return; }
+      druck = { z, t: performance.now(), lang: false, id: e.pointerId };
+    });
+    c.addEventListener("pointerup", (e) => {
+      if (!druck || druck.id !== e.pointerId) return;
+      const z = druck.z, lang = druck.lang;
+      druck = null;
+      if (lang) return;
+      aktion(z[0], z[1], fahnenModus);
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (!druck) return;
+      const z = zelleBei(L.pos(e));
+      if (!z || z[0] !== druck.z[0] || z[1] !== druck.z[1]) druck = null;
+    });
+    c.addEventListener("pointercancel", () => { druck = null; });
+    addEventListener("keydown", (e) => {
+      if (e.code === "KeyF" && zustand === "spiel") fahnenModus = !fahnenModus;
+      if (e.code === "KeyM") T.umschalten();
+      if (e.code === "KeyR" && zustand === "spiel") neuesSpiel(stufe);
+    });
+
+    /* ---------- Logik ---------- */
+    function update(dt) {
+      zeit += dt;
+      // Langes Drücken = Fahne (umgekehrt im Fahnen-Modus: graben)
+      if (druck && !druck.lang && performance.now() - druck.t > 380) {
+        druck.lang = true;
+        aktion(druck.z[0], druck.z[1], !fahnenModus);
+        if (navigator.vibrate) navigator.vibrate(20);
+      }
+      if (S && S.laeuft) S.t += dt;
+      if (S && S.ende) {
+        S.endeT += dt;
+        if (S.ende === "verloren") {
+          for (let i = 0; i < S.feld.length; i++) {
+            const f = S.feld[i];
+            if (f.knall >= 0 && f.knall <= S.endeT && !f.geknallt) {
+              f.geknallt = true;
+              const cc = i % S.s.sp, rr = Math.floor(i / S.s.sp);
+              const X = S.ox + (cc + 0.5) * S.zelle, Y = S.oy + (rr + 0.5) * S.zelle;
+              for (let k = 0; k < 10; k++) { const a = R(0, 6.28), v = R(40, 160); teile.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: R(0.3, 0.6), f: k % 2 ? "#ffd34a" : "#ff7a45", g: 3 }); }
+              if (f.knall > 0) T.rauschen(0.15, 0.06, 1200);
+            }
+          }
+        }
+      }
+      for (const t of teile) { t.x += t.vx * dt; t.y += t.vy * dt; if (S && S.ende === "gewonnen") t.vx += Math.sin(zeit * 3 + t.y * 0.05) * 20 * dt; else t.vy += 300 * dt; t.l -= dt; }
+      teile = teile.filter((t) => t.l > 0 && t.y < H + 20);
+    }
+
+    /* ---------- Zeichnen ---------- */
+    function hintergrund() {
+      x.fillStyle = "#2b5a3c"; x.fillRect(0, 0, W, H);
+      x.fillStyle = "#30644a";
+      for (let yy = 0; yy < H; yy += 24) for (let xx = (yy / 24) % 2 * 24; xx < W; xx += 48) x.fillRect(xx, yy, 24, 24);
+    }
+    function mine(X, Y, g) {
+      x.fillStyle = "#1b1d2b";
+      x.fillRect(X - g * 0.3, Y - g * 0.3, g * 0.6, g * 0.6);
+      x.fillRect(X - g * 0.4, Y - g * 0.15, g * 0.8, g * 0.3); x.fillRect(X - g * 0.15, Y - g * 0.4, g * 0.3, g * 0.8);
+      x.fillStyle = "#ffffff"; x.fillRect(X - g * 0.18, Y - g * 0.18, Math.max(2, g * 0.12), Math.max(2, g * 0.12));
+    }
+    function fahneZeichnen(X, Y, g) {
+      x.fillStyle = "#1b1d2b"; x.fillRect(X - g * 0.05, Y - g * 0.32, Math.max(2, g * 0.08), g * 0.62);
+      x.fillRect(X - g * 0.2, Y + g * 0.26, g * 0.4, Math.max(2, g * 0.08));
+      x.fillStyle = "#ff3b4e";
+      x.beginPath(); x.moveTo(X, Y - g * 0.34); x.lineTo(X + g * 0.32, Y - g * 0.18); x.lineTo(X, Y - g * 0.02); x.closePath(); x.fill();
+    }
+    function feldZeichnen() {
+      const z = S.zelle;
+      x.fillStyle = "#0f1c14"; x.fillRect(S.ox - 6, S.oy - 6, S.s.sp * z + 12, S.s.ze * z + 12);
+      for (let r = 0; r < S.s.ze; r++) for (let cc = 0; cc < S.s.sp; cc++) {
+        const f = S.feld[idx(cc, r)], X = S.ox + cc * z, Y = S.oy + r * z;
+        const hell = (cc + r) % 2 === 0;
+        if (f.offen || (f.mine && f.geknallt)) {
+          x.fillStyle = f.mine ? "#ff5d5d" : (hell ? "#e8d3a6" : "#dcc493");
+          x.fillRect(X, Y, z, z);
+          if (f.mine) mine(X + z / 2, Y + z / 2, z);
+          else if (f.n) txt(String(f.n), X + z / 2, Y + z / 2 + 1, { groesse: z >= 30 ? 16 : z >= 26 ? 12 : 10, schrift: "titel", farbe: ZAHLFARBEN[f.n], schatten: false });
+        } else {
+          x.fillStyle = hell ? "#7bd36a" : "#6cc45c"; x.fillRect(X, Y, z, z);
+          x.fillStyle = "#9be58a"; x.fillRect(X, Y, z, 2); x.fillRect(X, Y, 2, z);
+          x.fillStyle = "#4d9a42"; x.fillRect(X, Y + z - 2, z, 2); x.fillRect(X + z - 2, Y, 2, z);
+          if (druck && druck.z[0] === cc && druck.z[1] === r && !druck.lang) { x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(X, Y, z, z); }
+          if (f.fahne) {
+            fahneZeichnen(X + z / 2, Y + z / 2, z);
+            if (f.falsch) { x.strokeStyle = "#1b1d2b"; x.lineWidth = 3; x.beginPath(); x.moveTo(X + 4, Y + 4); x.lineTo(X + z - 4, Y + z - 4); x.moveTo(X + z - 4, Y + 4); x.lineTo(X + 4, Y + z - 4); x.stroke(); }
+          } else if (S.ende === "verloren" && f.mine) mine(X + z / 2, Y + z / 2, z * 0.8);
+        }
+      }
+      // Fortschritt beim langen Drücken
+      if (druck && !druck.lang) {
+        const a = Math.min(1, (performance.now() - druck.t) / 380);
+        if (a > 0.25) {
+          const X = S.ox + (druck.z[0] + 0.5) * z, Y = S.oy + (druck.z[1] + 0.5) * z;
+          x.strokeStyle = "#ffd34a"; x.lineWidth = 3; x.beginPath(); x.arc(X, Y, z * 0.45, -Math.PI / 2, -Math.PI / 2 + a * Math.PI * 2); x.stroke();
+        }
+      }
+    }
+    function zeitText(t) { const s = Math.floor(t); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+    function zeichnen() {
+      hintergrund();
+      if (zustand === "menu") {
+        txt("MINE", W / 2, 100, { groesse: 40, schrift: "titel", farbe: "#ffffff", schatten: "#0f1c14", schattenAbstand: 5 });
+        txt("FIELD", W / 2, 152, { groesse: 40, schrift: "titel", farbe: "#ffd34a", schatten: "#a3361f", schattenAbstand: 5 });
+        txt("Finde alle Felder ohne Mine!", W / 2, 206, { groesse: 16, farbe: "#e8f5e0" });
+        for (const k of KNOEPFE.menu) {
+          const s = STUFEN[k.id];
+          knopfZeichnen(k, null, stufe === k.id);
+          txt(s.name, k.x + 16, k.y + 20, { groesse: 18, farbe: "#1b1d2b", schatten: false, ausrichtung: "left", dick: true });
+          txt(s.sp + "×" + s.ze + " · " + s.minen + " Minen", k.x + 16, k.y + 40, { groesse: 13, farbe: "#4a4f66", schatten: false, ausrichtung: "left" });
+          txt(beste[k.id] ? "Beste " + zeitText(beste[k.id]) : "–", k.x + k.w - 14, k.y + 29, { groesse: 13, farbe: "#2b5a3c", schatten: false, ausrichtung: "right" });
+        }
+        txt("Tippen = graben · Lang drücken = Fahne", W / 2, 488, { groesse: 14, farbe: "#cde8c4" });
+        txt("Rechtsklick = Fahne · Zahl antippen", W / 2, 510, { groesse: 14, farbe: "#cde8c4" });
+        txt("öffnet die Nachbarn", W / 2, 532, { groesse: 14, farbe: "#cde8c4" });
+        for (const t of teile) { x.fillStyle = t.f; x.fillRect(t.x | 0, t.y | 0, t.g, t.g); }
+        return;
+      }
+      // Kopfzeile
+      const kz = KNOEPFE.spiel;
+      knopfZeichnen(kz[0], "‹", false, { groesse: 22 });
+      knopfZeichnen(kz[1], null, false);
+      // Neu-Knopf: kleiner Pfeil im Kreis
+      x.strokeStyle = "#1b1d2b"; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, 32, 9, 0.6, Math.PI * 1.9); x.stroke();
+      x.fillStyle = "#1b1d2b"; x.fillRect(W / 2 + 5, 20, 6, 6);
+      fahneZeichnen(78, 32, 30);
+      txt(String(S.s.minen - S.fahnen), 96, 33, { groesse: 14, schrift: "titel", ausrichtung: "left" });
+      txt(zeitText(S.t), W - 14, 33, { groesse: 14, schrift: "titel", ausrichtung: "right" });
+      txt(S.s.name, W / 2, 76, { groesse: 15, farbe: "#cde8c4" });
+      feldZeichnen();
+      // Modus-Knopf
+      const mk = kz[2];
+      knopfZeichnen(mk, null, fahnenModus);
+      if (fahnenModus) { fahneZeichnen(mk.x + 34, mk.y + 26, 34); txt("Fahne setzen", mk.x + 124, mk.y + 27, { groesse: 18, farbe: "#1b1d2b", schatten: false, dick: true }); }
+      else {
+        // kleine Schaufel
+        x.fillStyle = "#7a4a26"; x.fillRect(mk.x + 32, mk.y + 12, 4, 20);
+        x.fillStyle = "#9aa3c0"; x.fillRect(mk.x + 27, mk.y + 30, 14, 10); x.fillRect(mk.x + 30, mk.y + 40, 8, 3);
+        txt("Graben", mk.x + 124, mk.y + 27, { groesse: 18, farbe: "#1b1d2b", schatten: false, dick: true });
+      }
+      const tk = kz[3];
+      knopfZeichnen(tk, null, false);
+      x.fillStyle = "#1b1d2b";
+      x.fillRect(tk.x + 10, tk.y + 16, 5, 8); x.fillRect(tk.x + 15, tk.y + 13, 3, 14); x.fillRect(tk.x + 18, tk.y + 10, 3, 20);
+      if (T.an) { x.fillRect(tk.x + 24, tk.y + 15, 3, 10); x.fillRect(tk.x + 29, tk.y + 12, 3, 16); }
+      else { x.fillStyle = "#e0383e"; for (let i = 0; i < 9; i++) { x.fillRect(tk.x + 23 + i, tk.y + 14 + i, 2, 2); x.fillRect(tk.x + 31 - i, tk.y + 14 + i, 2, 2); } }
+
+      for (const t of teile) { x.fillStyle = t.f; x.fillRect(t.x | 0, t.y | 0, t.g, t.g); }
+
+      if (S.ende && S.endeT > (S.ende === "verloren" ? 0.9 : 0.4)) {
+        x.fillStyle = "rgba(15,28,20,.82)"; x.fillRect(20, 220, W - 40, 190);
+        x.strokeStyle = S.ende === "gewonnen" ? "#ffd34a" : "#ff5d5d"; x.lineWidth = 3; x.strokeRect(20, 220, W - 40, 190);
+        if (S.ende === "gewonnen") {
+          txt("GESCHAFFT!", W / 2, 254, { groesse: 18, schrift: "titel", farbe: "#ffd34a" });
+          txt(String(S.punkte), W / 2, 300, { groesse: 24, schrift: "titel" });
+          txt("Zeit " + zeitText(S.t) + (S.neueBestzeit ? " · Neue Bestzeit!" : ""), W / 2, 338, { groesse: 16, farbe: S.neueBestzeit ? "#7bd88f" : "#cde8c4" });
+        } else {
+          txt("BUMM!", W / 2, 258, { groesse: 24, schrift: "titel", farbe: "#ff5d5d" });
+          txt(S.offen + " Felder aufgedeckt", W / 2, 304, { groesse: 16 });
+          txt("Nächstes Mal klappt's!", W / 2, 334, { groesse: 16, farbe: "#cde8c4" });
+        }
+        if (S.endeT > 0.8) txt("Tippen für neues Feld", W / 2, 378, { groesse: 18, farbe: "#ffffff" });
+      }
+    }
+
+    let vorher = performance.now();
+    function loop(jetzt) {
+      const dt = Math.min(0.05, (jetzt - vorher) / 1000); vorher = jetzt;
+      update(dt);
+      zeichnen();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__mf = { neuesSpiel, aktion, get S() { return S; } };
+  })();
+  </script>
+</body>
+</html>

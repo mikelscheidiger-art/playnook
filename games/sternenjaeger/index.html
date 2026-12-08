@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sternenjäger</title>
+  <title>Star Hunter</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
   <script src="../../sdk/retro-kit.js"></script>
   <script>
   /*
-    STERNENJÄGER
+    STAR HUNTER (Ordner: sternenjaeger)
     Senkrechter Weltraum-Shooter: Wellen von Gegnern, alle 5 Wellen ein Boss.
     Extras: W = stärkere Waffe, S = Schild, + = Extraleben.
   */
@@ -583,8 +583,8 @@
       x.restore();
 
       if (zustand === "start") {
-        txt("STERNEN", W / 2, 150, { groesse: 32, schrift: "titel", farbe: "#ffffff", schatten: "#4f6df5", schattenAbstand: 4 });
-        txt("JÄGER", W / 2, 196, { groesse: 32, schrift: "titel", farbe: "#ffd34a", schatten: "#c2408a", schattenAbstand: 4 });
+        txt("STAR", W / 2, 150, { groesse: 32, schrift: "titel", farbe: "#ffffff", schatten: "#4f6df5", schattenAbstand: 4 });
+        txt("HUNTER", W / 2, 196, { groesse: 32, schrift: "titel", farbe: "#ffd34a", schatten: "#c2408a", schattenAbstand: 4 });
         x.save(); x.translate(W / 2, 300 + Math.round(Math.sin(zeit * 2) * 6)); x.scale(2, 2);
         x.drawImage(SP.schiff, -SP.schiff.width / 2, -SP.schiff.height / 2);
         x.fillStyle = Math.floor(zeit * 30) % 2 ? "#ffd34a" : "#ff7a45"; x.fillRect(-3, 11, 6, 6);

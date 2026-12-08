@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Juwelenfieber</title>
+  <title>Jewel Fever</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
@@ -48,7 +48,7 @@
 
   <div class="ui" id="menu">
     <div class="panel">
-      <h1>Juwelen&shy;fieber</h1>
+      <h1>Jewel Fever</h1>
       <p class="unter">Tausche Juwelen, bilde Reihen aus 3 oder mehr.<br>90 Sekunden. Wie viele Punkte schaffst du?</p>
       <div class="steine" id="steine"></div>
       <button class="btn" id="los">Los geht's!</button>
@@ -318,7 +318,7 @@
       }
       texte.push({ s: `+${p}`, x: mx / anzahl + 0.5, y: my / anzahl + 0.5, l: 1, gr: Math.min(1.6, 0.8 + anzahl * 0.05) });
       if (kette >= 2) {
-        const lob = ["", "", "Gut!", "Super!", "Toll!", "Fantastisch!", "Unglaublich!", "Juwelenfieber!"][Math.min(kette, 7)];
+        const lob = ["", "", "Gut!", "Super!", "Toll!", "Fantastisch!", "Unglaublich!", "Jewel Fever!"][Math.min(kette, 7)];
         if (lob) texte.push({ s: lob, x: N / 2, y: N / 2, l: 1.3, gr: 2, lob: true });
       }
       Ton.match(kette);

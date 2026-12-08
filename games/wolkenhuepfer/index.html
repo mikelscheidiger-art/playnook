@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Hopper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../sdk/retro.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #24305e; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    body { display: grid; place-items: center; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script src="../../sdk/retro-kit.js"></script>
+  <script>
+  /*
+    CLOUD HOPPER (Ordner: wolkenhuepfer)
+    Hupfi springt von allein. Du lenkst nach links und rechts.
+    Wer aus dem Bild fällt, hat verloren. Je höher, desto kniffliger:
+    wandernde Plattformen, morsche Bretter, Wolken für nur einen Sprung und Gewitterwolken.
+  */
+  (() => {
+    "use strict";
+    const W = 360, H = 640, G = 1500, SPRUNG = 780, FEDER = 1280, PB = 58, PH = 12;
+    const L = Retro.leinwand(document.getElementById("c"), W, H), x = L.x;
+    const T = Retro.ton, R = Retro.zufall, K = Retro.klemmen;
+    const txt = (s, X, Y, o) => Retro.text(x, s, X, Y, o);
+
+    /* ---------- Pixel-Bilder ---------- */
+    const hupfiKarte = [
+      "....oooo....",
+      "..oooooooo..",
+      ".oooooooooo.",
+      ".oowwooowwo.",
+      "ooowkoooowko",
+      "ooowwoooowwo",
+      "oorroooooorr",
+      "oooooommoooo",
+      ".oooooooooo.",
+      ".oooooooooo.",
+      "..oooooooo..",
+      "..ff....ff..",
+      ".fff....fff."
+    ];
+    const HUPFI = Retro.sprite(hupfiKarte, { o: "#ff8a3d", w: "#ffffff", k: "#1b1d2b", r: "#ff5d73", m: "#7a2d1f", f: "#c2541f" }, 2);
+    const HUPFI_L = (() => { const c = document.createElement("canvas"); c.width = HUPFI.width; c.height = HUPFI.height; const g = c.getContext("2d"); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(HUPFI, 0, 0); return c; })();
+    const STERN = Retro.sprite([
+      "....y....",
+      "....y....",
+      "...yyy...",
+      "yyyyyyyyy",
+      ".yyywyyy.",
+      "..yyyyy..",
+      "..yy.yy..",
+      ".yy...yy."
+    ], { y: "#ffd34a", w: "#ffffff" }, 2);
+    const RAKETE = Retro.sprite([
+      "...r...",
+      "..rrr..",
+      "..rwr..",
+      "..rrr..",
+      ".rrrrr.",
+      "rr.r.rr",
+      "r..y..r"
+    ], { r: "#e8eeff", w: "#41d9ff", y: "#ff9a3c" }, 2);
+    const GEWITTER = Retro.sprite([
+      "....gggg......",
+      "..gggggggg.gg.",
+      ".gggggggggggggg",
+      "ggwwgggggwwgggg",
+      "ggwkkgggwkkgggg",
+      "gggggggggggggg.",
+      ".gg.ggggg.ggg..",
+      "...y....y......",
+      "..y....y......."
+    ], { g: "#5a5f7a", w: "#ffffff", k: "#1b1d2b", y: "#ffd34a" }, 2);
+    const WOLKE = Retro.sprite([
+      "...wwww...wwww...",
+      ".wwwwwwwwwwwwwww.",
+      "wwwwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwwww",
+      ".sssssssssssssss."
+    ], { w: "#ffffff", s: "#cfe2f5" }, 2);
+    const DEKOWOLKE = Retro.sprite([
+      "....wwww........",
+      "..wwwwwwww.www..",
+      ".wwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww"
+    ], { w: "rgba(255,255,255,.55)" }, 3);
+
+    const HIMMEL = [
+      [0, "#5ec8ff", "#c9f0ff"], [6000, "#7aa8ff", "#ffd6f0"], [14000, "#ff8f6b", "#ffd08a"],
+      [22000, "#3a2a7a", "#a0508f"], [30000, "#0b0f2a", "#241a55"]
+    ];
+    function mischen(a, b, t) {
+      const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+      const k = (s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+      return "rgb(" + k(16) + "," + k(8) + "," + k(0) + ")";
+    }
+    function himmelFarben(h) {
+      for (let i = 0; i < HIMMEL.length - 1; i++) {
+        const a = HIMMEL[i], b = HIMMEL[i + 1];
+        if (h <= b[0]) { const t = Math.max(0, (h - a[0]) / (b[0] - a[0])); return [mischen(a[1], b[1], t), mischen(a[2], b[2], t)]; }
+      }
+      const l = HIMMEL[HIMMEL.length - 1]; return [l[1], l[2]];
+    }
+    const sterne = [];
+    for (let i = 0; i < 60; i++) sterne.push({ x: R(0, W), y: R(0, H), p: R(0, 6) });
+    const deko = [];
+    for (let i = 0; i < 6; i++) deko.push({ x: R(-40, W), y: R(0, H), v: R(4, 12) });
+
+    /* ---------- Zustand ---------- */
+    const START_Y = 560;
+    let zustand = "start", S = null, zeit = 0, endeT = 0, neuerRekord = false, wackeln = 0;
+    let rekord = Retro.speicher.lesen("wolkenhuepfer-rekord", 0);
+    let teile = [], pops = [];
+
+    function neuesSpiel() {
+      S = {
+        p: { x: W / 2, y: START_Y, vx: 0, vy: -SPRUNG, quetsch: 0, rechts: true, rakete: 0 },
+        kam: 0, plattformen: [], feinde: [], sterneListe: [], obersteY: START_Y, hoechste: START_Y,
+        meter: 0, sterne: 0, punkte: 0, fallen: false
+      };
+      teile = []; pops = [];
+      // Startboden über die ganze Breite
+      S.plattformen.push({ x: -20, y: START_Y, w: W + 40, typ: "boden" });
+      while (S.obersteY > -H) neueReihe();
+    }
+    function starten() { T.init(); neuesSpiel(); zustand = "spiel"; SpielSDK.spielGestartet(); }
+    function spielEnde() {
+      zustand = "ende"; endeT = 0;
+      S.punkte = S.meter + S.sterne * 10;
+      neuerRekord = S.punkte > rekord;
+      if (neuerRekord) { rekord = S.punkte; Retro.speicher.schreiben("wolkenhuepfer-rekord", rekord); }
+      T.melodie([523, 392, 330, 262], 0.14, "triangle", 0.06);
+      SpielSDK.spielVorbei(S.punkte);
+    }
+    function pause(an) {
+      if (an && zustand === "spiel") zustand = "pause";
+      else if (!an && zustand === "pause") { zustand = "spiel"; vorher = performance.now(); }
+    }
+
+    /* Neue Plattform-Reihe über der obersten. Der Abstand bleibt immer kleiner als die Sprunghöhe. */
+    function neueReihe() {
+      const hoehe = START_Y - S.obersteY;
+      const d = Math.min(1, hoehe / 30000);
+      const abstand = R(45 + 55 * d, 80 + 85 * d);
+      const y = S.obersteY - abstand;
+      const px = R(4, W - PB - 4);
+      let typ = "normal";
+      const r = Math.random();
+      if (hoehe > 3000 && r < 0.12 + 0.25 * d) typ = "bewegt";
+      else if (hoehe > 5000 && r < 0.2 + 0.3 * d) typ = "wolke";
+      const pl = { x: px, y, w: PB, typ, vx: typ === "bewegt" ? (Math.random() < 0.5 ? -1 : 1) * R(50, 70 + 90 * d) : 0 };
+      if (typ === "normal" && Math.random() < 0.07) pl.feder = 0.001;
+      if (typ === "normal" && !pl.feder && hoehe > 2000 && Math.random() < 0.018) pl.rakete = true;
+      S.plattformen.push(pl);
+      // Sterne zum Einsammeln
+      if (Math.random() < 0.22) S.sterneListe.push({ x: R(20, W - 20), y: y - R(30, 70), p: R(0, 6) });
+      // Morsche Bretter als Falle dazwischen (zählen nicht für den Weg nach oben)
+      if (hoehe > 1500 && Math.random() < 0.18 + 0.25 * d) {
+        let bx = R(4, W - PB - 4);
+        if (Math.abs(bx - px) < PB + 10) bx = (px + W / 2) % (W - PB);
+        S.plattformen.push({ x: bx, y: y + abstand * 0.5, w: PB, typ: "morsch" });
+      }
+      // Gewitterwolken ab 400 Metern
+      if (hoehe > 4000 && Math.random() < 0.035 + 0.05 * d) {
+        S.feinde.push({ x: R(30, W - 30), y: y - abstand * 0.5, x0: 0, t: R(0, 6), weite: R(40, 120), tot: 0 });
+        S.feinde[S.feinde.length - 1].x0 = S.feinde[S.feinde.length - 1].x;
+      }
+      S.obersteY = y;
+    }
+
+    function staub(X, Y, farbe, n) {
+      for (let i = 0; i < n; i++) teile.push({ x: X + R(-14, 14), y: Y, vx: R(-70, 70), vy: R(-90, -10), l: R(0.3, 0.6), f: farbe });
+    }
+
+    /* ---------- Eingabe ---------- */
+    const tasten = {}, zeiger = new Map();
+    addEventListener("keydown", (e) => {
+      tasten[e.code] = true;
+      if (["Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
+      if (e.code === "KeyM") T.umschalten();
+      if (e.code === "KeyP" || e.code === "Escape") { if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); }
+      if (e.code === "Space" || e.code === "Enter") {
+        if (zustand === "start" || (zustand === "ende" && endeT > 0.8)) starten();
+        else if (zustand === "pause") pause(false);
+      }
+    });
+    addEventListener("keyup", (e) => { tasten[e.code] = false; });
+    const c = document.getElementById("c");
+    c.addEventListener("pointerdown", (e) => {
+      const p = L.pos(e);
+      T.init();
+      if (zustand === "start") { starten(); return; }
+      if (zustand === "ende") { if (endeT > 0.8) starten(); return; }
+      if (zustand === "pause") { pause(false); return; }
+      if (p.x > W - 46 && p.y < 44) { pause(true); return; }
+      if (p.x < 46 && p.y > H - 40) { T.umschalten(); return; }
+      zeiger.set(e.pointerId, p.x);
+    });
+    c.addEventListener("pointermove", (e) => { if (zeiger.has(e.pointerId)) zeiger.set(e.pointerId, L.pos(e).x); });
+    const weg = (e) => zeiger.delete(e.pointerId);
+    c.addEventListener("pointerup", weg); c.addEventListener("pointercancel", weg); c.addEventListener("pointerleave", weg);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+    function richtung() {
+      let r = (tasten.ArrowRight || tasten.KeyD ? 1 : 0) - (tasten.ArrowLeft || tasten.KeyA ? 1 : 0);
+      for (const px of zeiger.values()) r += px < W / 2 ? -1 : 1;
+      return Math.sign(r);
+    }
+
+    /* ---------- Logik ---------- */
+    function update(dt) {
+      zeit += dt;
+      if (zustand === "pause") return;
+      for (const d of deko) { d.x += d.v * dt; if (d.x > W + 40) d.x = -60; }
+      for (const t of teile) { t.x += t.vx * dt; t.y += t.vy * dt; t.vy += 500 * dt; t.l -= dt; }
+      teile = teile.filter((t) => t.l > 0);
+      for (const p of pops) { p.y -= 30 * dt; p.t -= dt; }
+      pops = pops.filter((p) => p.t > 0);
+      wackeln *= Math.exp(-dt * 8);
+      if (zustand === "ende") { endeT += dt; return; }
+      if (zustand !== "spiel") return;
+
+      const p = S.p;
+      // Seitwärts lenken (mit etwas Schwung)
+      const ziel = richtung() * 270;
+      p.vx += (ziel - p.vx) * Math.min(1, dt * 9);
+      if (p.vx > 20) p.rechts = true; else if (p.vx < -20) p.rechts = false;
+      p.x += p.vx * dt;
+      if (p.x < -14) p.x += W + 28; else if (p.x > W + 14) p.x -= W + 28;
+      // Senkrecht
+      const altY = p.y;
+      if (p.rakete > 0) {
+        p.rakete -= dt; p.vy = -920;
+        teile.push({ x: p.x + R(-4, 4), y: p.y + 4, vx: R(-30, 30), vy: R(80, 160), l: 0.4, f: Math.random() < 0.5 ? "#ffd34a" : "#ff7a45" });
+        if (Math.floor(zeit * 20) % 3 === 0) T.rauschen(0.05, 0.03, 600);
+        if (p.rakete <= 0) p.vy = -500;
+      } else p.vy += G * dt;
+      p.y += p.vy * dt;
+      p.quetsch = Math.max(0, p.quetsch - dt * 4);
+
+      // Plattformen bewegen und Landung prüfen (nur von oben, nur beim Fallen)
+      for (const pl of S.plattformen) {
+        if (pl.typ === "bewegt") { pl.x += pl.vx * dt; if (pl.x < 0 && pl.vx < 0) pl.vx = -pl.vx; if (pl.x > W - pl.w && pl.vx > 0) pl.vx = -pl.vx; }
+        if (pl.fallVy !== undefined) { pl.fallVy += G * dt; pl.y += pl.fallVy * dt; continue; }
+        if (pl.feder) pl.feder = Math.max(0, pl.feder - dt);
+        if (p.vy <= 0 || p.rakete > 0 || pl.weg) continue;
+        const fuesse = altY, neu = p.y;
+        if (fuesse <= pl.y + 2 && neu >= pl.y && p.x + 9 > pl.x && p.x - 9 < pl.x + pl.w) {
+          if (pl.typ === "morsch") {
+            pl.fallVy = 0; staub(pl.x + pl.w / 2, pl.y, "#a0703c", 10);
+            T.rauschen(0.2, 0.1, 900); T.piep(180, 0.15, "square", 0.03, 90);
+            continue;
+          }
+          p.y = pl.y;
+          if (pl.rakete) { pl.rakete = false; p.rakete = 2.2; pops.push({ x: p.x, y: p.y - 30, s: "RAKETE!", t: 1 }); T.melodie([392, 523, 659, 784, 1047], 0.05, "square", 0.04); }
+          else if (pl.feder !== undefined && pl.feder !== 0 || pl.feder === 0) {
+            p.vy = -FEDER; pl.feder = 0.3; T.piep(300, 0.3, "square", 0.05, 1200);
+          } else {
+            p.vy = -SPRUNG; T.piep(420 + Math.min(400, S.meter * 0.2), 0.08, "square", 0.035, 760);
+          }
+          p.quetsch = 1;
+          staub(p.x, pl.y, pl.typ === "wolke" ? "#ffffff" : "#d8f5c0", 5);
+          if (pl.typ === "wolke") { pl.weg = true; pl.verblassen = 0.4; }
+        }
+      }
+      for (const pl of S.plattformen) if (pl.verblassen) pl.verblassen = Math.max(0, pl.verblassen - dt);
+
+      // Sterne
+      for (const s of S.sterneListe) {
+        if (!s.weg && Math.abs(s.x - p.x) < 20 && Math.abs(s.y - (p.y - 13)) < 22) {
+          s.weg = true; S.sterne++; pops.push({ x: s.x, y: s.y, s: "+10", t: 0.8 });
+          T.piep(1047, 0.06, "square", 0.04); T.piep(1568, 0.1, "square", 0.04, null, 0.06);
+        }
+      }
+      // Gewitterwolken
+      for (const f of S.feinde) {
+        f.t += dt;
+        if (f.tot) { f.tot += dt; f.y += 300 * dt; continue; }
+        f.x = f.x0 + Math.sin(f.t * 1.4) * f.weite;
+        if (f.x < 16) f.x = 16; if (f.x > W - 16) f.x = W - 16;
+        if (Math.abs(f.x - p.x) < 24 && Math.abs(f.y - (p.y - 13)) < 22) {
+          if (p.rakete > 0 || (p.vy > 0 && p.y - 6 < f.y)) {
+            f.tot = 0.001; p.vy = -SPRUNG; S.sterne += 2; pops.push({ x: f.x, y: f.y, s: "BUMM! +20", t: 1 });
+            staub(f.x, f.y, "#9aa0c0", 14); T.rauschen(0.3, 0.12, 1200);
+          } else if (!S.fallen) {
+            S.fallen = true; p.vy = Math.max(p.vy, 200); wackeln = 8;
+            T.piep(600, 0.5, "sawtooth", 0.05, 80);
+          }
+        }
+      }
+
+      // Kamera nach oben, nie nach unten
+      const kamZiel = p.y - H * 0.42;
+      if (kamZiel < S.kam) S.kam = kamZiel;
+      S.hoechste = Math.min(S.hoechste, p.y);
+      S.meter = Math.max(0, Math.floor((START_Y - S.hoechste) / 10));
+      while (S.obersteY > S.kam - 120) neueReihe();
+      // Unten Altes wegräumen
+      const unten = S.kam + H + 80;
+      S.plattformen = S.plattformen.filter((pl) => pl.y < unten + 200);
+      S.sterneListe = S.sterneListe.filter((s) => s.y < unten && !s.weg);
+      S.feinde = S.feinde.filter((f) => f.y < unten && f.tot < 1.5);
+      if (p.y > S.kam + H + 40) { wackeln = 6; spielEnde(); }
+    }
+
+    /* ---------- Zeichnen ---------- */
+    function plattformZeichnen(pl, kam) {
+      const X = Math.round(pl.x), Y = Math.round(pl.y - kam), w = pl.w;
+      if (Y < -30 || Y > H + 30) return;
+      if (pl.typ === "boden") {
+        x.fillStyle = "#58b947"; x.fillRect(X, Y, w, 8);
+        x.fillStyle = "#3d8a34"; x.fillRect(X, Y + 8, w, 4);
+        x.fillStyle = "#8b5a35"; x.fillRect(X, Y + 12, w, 200);
+        x.fillStyle = "#6f4527"; for (let i = 0; i < 16; i++) x.fillRect(X + 10 + i * 27, Y + 24 + (i % 3) * 12, 6, 4);
+        return;
+      }
+      if (pl.typ === "wolke") {
+        x.globalAlpha = pl.weg ? pl.verblassen / 0.4 : 1;
+        x.drawImage(WOLKE, X - 2, Y - 2);
+        x.globalAlpha = 1;
+        return;
+      }
+      if (pl.typ === "morsch") {
+        x.save();
+        if (pl.fallVy !== undefined) { x.translate(X + w / 2, Y + 6); x.rotate(pl.fallVy * 0.0008); x.translate(-X - w / 2, -Y - 6); }
+        x.fillStyle = "#a0703c"; x.fillRect(X, Y, w, PH);
+        x.fillStyle = "#c9935a"; x.fillRect(X, Y, w, 3);
+        x.fillStyle = "#5d3b1c"; x.fillRect(X + 18, Y + 3, 2, 8); x.fillRect(X + 20, Y + 6, 2, 3); x.fillRect(X + 40, Y + 2, 2, 7); x.fillRect(X + 38, Y + 7, 2, 3);
+        x.restore();
+        return;
+      }
+      if (pl.typ === "bewegt") {
+        x.fillStyle = "#2f88c4"; x.fillRect(X, Y, w, PH);
+        x.fillStyle = "#8fd8ff"; x.fillRect(X, Y, w, 3);
+        x.fillStyle = "#ffffff";
+        const pf = pl.vx > 0 ? 1 : -1;
+        for (const ox of [16, 34]) { x.fillRect(X + ox, Y + 5, 6, 2); x.fillRect(X + ox + (pf > 0 ? 4 : 0), Y + 4, 2, 4); }
+        return;
+      }
+      // normal: kleine schwebende Wiese
+      x.fillStyle = "#7a4a26"; x.fillRect(X + 4, Y + 6, w - 8, 8); x.fillRect(X + 12, Y + 14, w - 24, 4);
+      x.fillStyle = "#58b947"; x.fillRect(X, Y, w, 7);
+      x.fillStyle = "#8be070"; x.fillRect(X, Y, w, 2);
+      x.fillStyle = "#3d8a34"; x.fillRect(X + 6, Y + 7, 4, 2); x.fillRect(X + 30, Y + 7, 4, 3); x.fillRect(X + 46, Y + 7, 3, 2);
+      if (pl.feder !== undefined) {
+        const z = pl.feder > 0 ? 4 : 10;
+        x.fillStyle = "#9aa3c0";
+        for (let i = 0; i < 3; i++) x.fillRect(X + w / 2 - 6 + (i % 2) * 3, Y - 3 - (i + 1) * z / 3, 9, 2);
+        x.fillStyle = "#ff5d73"; x.fillRect(X + w / 2 - 8, Y - z - 4, 16, 4);
+      }
+      if (pl.rakete) x.drawImage(RAKETE, X + w / 2 - 7, Y - 15);
+    }
+    function hupfiZeichnen(X, Y, quetsch, rechts, rakete) {
+      const sx = 1 + quetsch * 0.25, sy = 1 - quetsch * 0.25;
+      const bild = rechts ? HUPFI : HUPFI_L;
+      x.save(); x.translate(Math.round(X), Math.round(Y)); x.scale(sx, sy);
+      x.drawImage(bild, -bild.width / 2, -bild.height);
+      x.restore();
+      if (rakete) {
+        x.fillStyle = "#e8eeff"; x.fillRect(Math.round(X) - 4, Math.round(Y) - 18, 8, 14);
+        x.fillStyle = "#41d9ff"; x.fillRect(Math.round(X) - 2, Math.round(Y) - 15, 4, 4);
+      }
+    }
+    function zeichnen() {
+      const kam = S ? S.kam : 0;
+      const hoehe = START_Y - kam - H * 0.42;
+      const [oben, unten] = himmelFarben(Math.max(0, hoehe));
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, oben); g.addColorStop(1, unten);
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const sternA = K((hoehe - 18000) / 8000, 0, 1);
+      if (sternA > 0) {
+        for (const s of sterne) { x.globalAlpha = sternA * (0.5 + 0.5 * Math.sin(zeit * 2 + s.p)); x.fillStyle = "#fff"; x.fillRect(s.x | 0, ((s.y - kam * 0.05) % H + H) % H | 0, 2, 2); }
+        x.globalAlpha = 1;
+      }
+      for (const d of deko) x.drawImage(DEKOWOLKE, Math.round(d.x), Math.round(((d.y - kam * 0.3) % (H + 60) + H + 60) % (H + 60) - 30));
+
+      x.save();
+      if (wackeln > 0.3) x.translate(Math.round(R(-wackeln, wackeln)), Math.round(R(-wackeln, wackeln)));
+      if (S) {
+        for (const pl of S.plattformen) plattformZeichnen(pl, kam);
+        for (const s of S.sterneListe) {
+          if (s.weg) continue;
+          const wipp = Math.round(Math.sin(zeit * 3 + s.p) * 3);
+          x.drawImage(STERN, Math.round(s.x - 9), Math.round(s.y - kam - 8 + wipp));
+        }
+        for (const f of S.feinde) {
+          x.globalAlpha = f.tot ? Math.max(0, 1 - f.tot) : 1;
+          x.drawImage(GEWITTER, Math.round(f.x - 15), Math.round(f.y - kam - 9));
+          x.globalAlpha = 1;
+        }
+        if (zustand !== "start") hupfiZeichnen(S.p.x, S.p.y - kam, S.p.quetsch, S.p.rechts, S.p.rakete > 0);
+        // auf der anderen Seite durchscheinen, wenn Hupfi über den Rand geht
+        if (S.p.x < 12) hupfiZeichnen(S.p.x + W + 28, S.p.y - kam, S.p.quetsch, S.p.rechts, false);
+        if (S.p.x > W - 12) hupfiZeichnen(S.p.x - W - 28, S.p.y - kam, S.p.quetsch, S.p.rechts, false);
+      }
+      for (const t of teile) { x.fillStyle = t.f; x.fillRect(Math.round(t.x), Math.round(t.y - kam), 2, 2); }
+      for (const p of pops) txt(p.s, p.x, p.y - kam, { groesse: 8, schrift: "titel", farbe: "#ffd34a", schatten: "#141a33" });
+      x.restore();
+
+      if (zustand === "start") {
+        // Boden und hüpfender Hupfi
+        x.fillStyle = "#58b947"; x.fillRect(0, START_Y, W, 8); x.fillStyle = "#3d8a34"; x.fillRect(0, START_Y + 8, W, 4);
+        x.fillStyle = "#8b5a35"; x.fillRect(0, START_Y + 12, W, 80);
+        const hy = START_Y - Math.abs(Math.sin(zeit * 3.2)) * 120;
+        hupfiZeichnen(W / 2, hy, Math.max(0, 1 - Math.abs(Math.sin(zeit * 3.2)) * 6), true, false);
+        plattformZeichnen({ x: 40, y: 330, w: PB, typ: "normal" }, 0);
+        plattformZeichnen({ x: 250, y: 380, w: PB, typ: "wolke" }, 0);
+        plattformZeichnen({ x: 200, y: 290, w: PB, typ: "bewegt", vx: 1 }, 0);
+        txt("CLOUD", W / 2, 110, { groesse: 32, schrift: "titel", farbe: "#ffffff", schatten: "#2f88c4", schattenAbstand: 4 });
+        txt("HOPPER", W / 2, 156, { groesse: 32, schrift: "titel", farbe: "#ff8a3d", schatten: "#7a2d1f", schattenAbstand: 4 });
+        if (Math.floor(zeit * 2.5) % 2) txt("Tippen oder Leertaste", W / 2, 218, { groesse: 18, farbe: "#141a33", schatten: "#ffffff" });
+        txt("← → / A D oder Bildschirm links/rechts", W / 2, 248, { groesse: 14, farbe: "#141a33", schatten: false });
+        if (rekord) txt("REKORD " + rekord, W / 2, 440, { groesse: 10, schrift: "titel", farbe: "#c2541f", schatten: "#ffffff" });
+      } else if (S) {
+        txt(S.meter + " m", 12, 24, { groesse: 16, schrift: "titel", ausrichtung: "left", schatten: "#141a33", schattenAbstand: 2 });
+        x.drawImage(STERN, 12, 40);
+        txt(String(S.sterne), 36, 49, { groesse: 10, schrift: "titel", ausrichtung: "left", farbe: "#ffd34a", schatten: "#141a33" });
+        x.fillStyle = "#141a33"; x.fillRect(W - 36, 8, 26, 26);
+        x.fillStyle = "#ffffff"; x.fillRect(W - 29, 14, 4, 14); x.fillRect(W - 21, 14, 4, 14);
+        tonSymbol();
+        if (zustand === "pause") {
+          x.fillStyle = "rgba(20,26,51,.7)"; x.fillRect(0, 0, W, H);
+          txt("PAUSE", W / 2, H / 2 - 20, { groesse: 24, schrift: "titel" });
+          txt("Tippen oder P zum Weiterhüpfen", W / 2, H / 2 + 24, { groesse: 16 });
+        } else if (zustand === "ende") {
+          x.fillStyle = "rgba(20,26,51," + Math.min(0.78, endeT * 1.6) + ")"; x.fillRect(0, 0, W, H);
+          txt("ABGESTÜRZT", W / 2, 190, { groesse: 18, schrift: "titel", farbe: "#ff8a3d" });
+          txt(String(S.punkte), W / 2, 250, { groesse: 32, schrift: "titel", farbe: "#ffd34a" });
+          txt(S.meter + " Meter · " + S.sterne + " Sterne", W / 2, 292, { groesse: 16 });
+          if (neuerRekord) { if (Math.floor(zeit * 4) % 2) txt("NEUER REKORD!", W / 2, 336, { groesse: 12, schrift: "titel", farbe: "#7bd88f" }); }
+          else txt("Rekord " + rekord, W / 2, 336, { groesse: 16, farbe: "#c7d0ff" });
+          if (endeT > 0.8) txt("Tippen für neuen Versuch", W / 2, 410, { groesse: 18 });
+        }
+      }
+    }
+    function tonSymbol() {
+      const X = 14, Y = H - 26;
+      x.fillStyle = "#141a33";
+      x.fillRect(X, Y + 4, 4, 6); x.fillRect(X + 4, Y + 2, 2, 10); x.fillRect(X + 6, Y, 2, 14);
+      if (T.an) { x.fillRect(X + 11, Y + 3, 2, 8); x.fillRect(X + 15, Y + 1, 2, 12); }
+      else { x.fillStyle = "#ff4d6d"; for (let i = 0; i < 8; i++) { x.fillRect(X + 10 + i, Y + 3 + i, 2, 2); x.fillRect(X + 17 - i, Y + 3 + i, 2, 2); } }
+    }
+
+    let vorher = performance.now();
+    function loop(jetzt) {
+      const dt = Math.min(0.05, (jetzt - vorher) / 1000); vorher = jetzt;
+      update(dt);
+      zeichnen();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__wh = { starten, update, get S() { return S; }, get zustand() { return zustand; } };
+  })();
+  </script>
+</body>
+</html>

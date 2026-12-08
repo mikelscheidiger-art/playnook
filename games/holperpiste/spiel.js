@@ -1,5 +1,5 @@
 /*
-  Holperpiste – Spiel (Grafik, Menüs, Steuerung, Ton, Speicherstand)
+  Bumpy Ride (Ordner: holperpiste) – Spiel (Grafik, Menüs, Steuerung, Ton, Speicherstand)
   Physik: physik.js · Strecken: level.js
 */
 (() => {

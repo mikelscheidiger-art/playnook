@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Turmbau</title>
+  <title>Tower Stack</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
   <script src="../../sdk/retro-kit.js"></script>
   <script>
   /*
-    TURMBAU
+    TOWER STACK (Ordner: turmbau)
     Ein Stockwerk schwingt hin und her. Tippen setzt es ab.
     Was übersteht, wird abgeschnitten. Genau getroffen = PERFEKT,
     drei Mal hintereinander perfekt lässt den Turm wieder breiter werden.
@@ -299,8 +299,8 @@
       if (blitz > 0) { x.fillStyle = "rgba(255,255,255," + blitz * 1.5 + ")"; x.fillRect(0, 0, W, H); }
 
       if (zustand === "start") {
-        txt("TURM", W / 2, 130, { groesse: 40, schrift: "titel", farbe: "#ffffff", schatten: "#ff6b6b", schattenAbstand: 5 });
-        txt("BAU", W / 2, 186, { groesse: 40, schrift: "titel", farbe: "#ffe066", schatten: "#8a7bff", schattenAbstand: 5 });
+        txt("TOWER", W / 2, 130, { groesse: 40, schrift: "titel", farbe: "#ffffff", schatten: "#ff6b6b", schattenAbstand: 5 });
+        txt("STACK", W / 2, 186, { groesse: 40, schrift: "titel", farbe: "#ffe066", schatten: "#8a7bff", schattenAbstand: 5 });
         // kleiner Vorschau-Turm
         for (let i = 0; i < 6; i++) stockwerk(W / 2 - 70 + Math.sin(i * 1.7) * 10, BODEN - (i + 1) * BH, 140 - i * 6, i % FARBEN.length, false);
         if (Math.floor(zeit * 2.5) % 2) txt("Tippen oder Leertaste", W / 2, 270, { groesse: 18, farbe: "#141a33", schatten: "#ffffff" });

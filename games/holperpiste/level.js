@@ -1,5 +1,5 @@
 /*
-  Holperpiste – Level
+  Bumpy Ride – Level
   -------------------
   Jedes Level wird mit einem kleinen Baukasten von links nach rechts gebaut.
   Der "Stift" startet bei x = 0 und wandert mit jedem Teil weiter:
@@ -41,6 +41,7 @@
     this.koerper = [];
     this.baelle = [];
     this.muenzWunsch = [];
+    this.bogenWunsch = [];
     this.muenzListe = [];
     this.stil = "boden";
     this.zielX = 0;
@@ -141,19 +142,20 @@
   Bauer.prototype.felsgrube = function (grube, hangL, hangH, felsen) {
     this.schanze(180, 40).luecke(grube, 40);
     const vorGrube = -(grube + 180);
-    for (const [pos, r] of felsen) this.fels(pos * hangL, r, vorGrube - 1400);
+    for (const [pos, r] of felsen) this.fels(pos * hangL, r, vorGrube - 2000, -160); // mit Schwung, damit sie sicher in die Grube rollen
     this.hang(hangL, hangH);
     return this;
   };
+  /* Münzen werden erst in fertig() auf den Boden gesetzt, damit sie immer erreichbar sind:
+     höchstens 85 Pixel über dem Boden (das Auto sammelt bis ca. 100 Pixel Höhe ein). */
   Bauer.prototype.muenzen = function (dx, n, abstand = 70, ueber = 70) {
-    for (let i = 0; i < n; i++) this.muenzWunsch.push([this.x + dx + i * abstand, ueber]);
+    for (let i = 0; i < n; i++) this.muenzWunsch.push([this.x + dx + i * abstand, Math.min(ueber, 85)]);
     return this;
   };
+  /* Münzbogen über einen Sprung: von der Absprunghöhe zur Landehöhe, mit flachem Bogen
+     wie die echte Flugbahn des Autos (es springt nur 30 bis 70 Pixel hoch). */
   Bauer.prototype.bogen = function (dx, n, breite, hoehe, ueber = 60) {
-    for (let i = 0; i < n; i++) {
-      const u = n > 1 ? i / (n - 1) : 0.5;
-      this.muenzListe.push([this.x + dx + breite * u, this.y - ueber - hoehe * Math.sin(Math.PI * u)]);
-    }
+    this.bogenWunsch.push({ x0: this.x + dx, n, breite, hoehe: Math.min(hoehe, 45), ueber: Math.min(ueber, 55) });
     return this;
   };
   Bauer.prototype.ziel = function () {
@@ -202,6 +204,22 @@
       for (let j = i - 6; j <= i + 6; j++) if (this.tiefe[j] !== undefined) m = Math.max(m, this.tiefe[j]);
       kill.push(m + 600);
       if (this.tiefe[i] !== undefined) tiefste = Math.max(tiefste, this.tiefe[i]);
+    }
+    // Nächster Boden links oder rechts von x (für Bögen über Lücken)
+    const bodenNah = (x) => {
+      let y = this.bodenY(x);
+      for (let d = 20; y === null && d < 1400; d += 20) { y = this.bodenY(x - d); if (y === null) y = this.bodenY(x + d); }
+      return y === null ? 0 : y;
+    };
+    for (const bw of this.bogenWunsch) {
+      const g0 = bodenNah(bw.x0), g1 = bodenNah(bw.x0 + bw.breite);
+      for (let i = 0; i < bw.n; i++) {
+        const u = bw.n > 1 ? i / (bw.n - 1) : 0.5, x = bw.x0 + bw.breite * u;
+        let basis = g0 + (g1 - g0) * u;
+        const hier = this.bodenY(x);
+        if (hier !== null && hier < basis) basis = hier; // Rampe unter der Münze
+        this.muenzListe.push([x, basis - bw.ueber - bw.hoehe * Math.sin(Math.PI * u)]);
+      }
     }
     for (const [x, ueber] of this.muenzWunsch) {
       let y = this.bodenY(x);
