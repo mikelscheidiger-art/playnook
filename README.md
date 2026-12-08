@@ -95,7 +95,11 @@ Fertig. Das Spiel erscheint automatisch auf der Startseite, in seinen Kategorien
 Unten auf jeder Seite steht die aktuelle Version. Ein Klick darauf öffnet die Seite **Neuigkeiten** (`#/neuigkeiten`)
 mit allen Versionen und Änderungen. Besucher, die die neueste Version noch nicht angeschaut haben, sehen dort ein „Neu“-Schild.
 
-Bei jeder Änderung einen neuen Eintrag **zuoberst** in `data/versionen.js` einfügen:
+Bei jeder Änderung einen neuen Eintrag **zuoberst** in `data/versionen.js` einfügen.
+Danach in `index.html` die Zahl hinter `?v=` bei allen Dateien auf die neue Version setzen
+(z.B. `data/spiele.js?v=1.10.1`). So laden Browser die neuen Dateien sofort und nicht eine alte, zwischengespeicherte Version.
+
+Der Eintrag sieht so aus:
 
 ```js
 {

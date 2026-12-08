@@ -23,6 +23,14 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.10.1",
+    datum: "2026-12-08",
+    titel: "Neue Spiele erscheinen sofort",
+    aenderungen: [
+      { art: "fix", text: "Nach einem Update zeigt der Browser jetzt sofort die neue Spieleliste statt einer zwischengespeicherten alten." }
+    ]
+  },
+  {
     version: "1.10.0",
     datum: "2026-12-08",
     titel: "4 neue Spiele und englische Namen",
