@@ -23,6 +23,22 @@
 */
 window.VERSIONEN = [
   {
+    version: "1.10.0",
+    datum: "2026-12-08",
+    titel: "4 neue Spiele und englische Namen",
+    aenderungen: [
+      { art: "neu", text: "Star Hunter: Retro-Weltraum-Shooter mit endlosen Wellen, Extras und einem Boss alle 5 Wellen." },
+      { art: "neu", text: "Tower Stack: Stockwerke genau aufeinander setzen und den höchsten Turm bis ins Weltall bauen." },
+      { art: "neu", text: "Cloud Hopper: Mit Hupfi von Plattform zu Plattform immer höher in den Himmel springen." },
+      { art: "neu", text: "Minefield: Der Denksport-Klassiker mit drei Stufen und Bestzeiten." },
+      { art: "besser", text: "Alle Spiele haben jetzt englische Namen: Bumpy Ride, Sleigh Rush, Neon Breaker, Puck Duel, Jewel Fever und Snake." },
+      { art: "besser", text: "Bumpy Ride: echte Federung mit sichtbaren Federbeinen und ein viel detaillierteres Auto." },
+      { art: "fix", text: "Bumpy Ride: Alle Münzen sind jetzt erreichbar (vorher schwebten einige viel zu hoch oder steckten im Boden)." },
+      { art: "fix", text: "Bumpy Ride: Felsbrocken rollen jetzt zuverlässig in ihre Grube und blockieren den Weg nicht mehr." },
+      { art: "besser", text: "Puck Duel: Der Computer ist auf allen Stufen schwächer. Auf Leicht passt er öfter nicht auf, Tore sind viel leichter möglich." }
+    ]
+  },
+  {
     version: "1.9.0",
     datum: "2026-12-04",
     titel: "Neues Spiel: Holperpiste + Retro-Look",

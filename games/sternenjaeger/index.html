@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Star Hunter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../sdk/retro.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #070a1c; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    body { display: grid; place-items: center; }
+    canvas { display: block; cursor: crosshair; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script src="../../sdk/retro-kit.js"></script>
+  <script>
+  /*
+    STAR HUNTER (Ordner: sternenjaeger)
+    Senkrechter Weltraum-Shooter: Wellen von Gegnern, alle 5 Wellen ein Boss.
+    Extras: W = stärkere Waffe, S = Schild, + = Extraleben.
+  */
+  (() => {
+    "use strict";
+    const W = 360, H = 640;
+    const L = Retro.leinwand(document.getElementById("c"), W, H), x = L.x;
+    const T = Retro.ton, R = Retro.zufall, K = Retro.klemmen;
+    const txt = (s, X, Y, o) => Retro.text(x, s, X, Y, o);
+
+    /* ---------- Pixel-Bilder ---------- */
+    const KARTEN = {
+      schiff: [
+        "......a......",
+        ".....aba.....",
+        ".....aba.....",
+        "....abcba....",
+        "....abcba....",
+        "d..aabbbaa..d",
+        "d.aabbbbbaa.d",
+        "dabbbbabbbbad",
+        "abbbbaaabbbba",
+        "abbaa...aabba",
+        "aaa.......aaa"
+      ],
+      kaefer: [
+        "...g...g...",
+        "....g.g....",
+        "..ggggggg..",
+        ".gghhghhgg.",
+        ".ggwkgwkgg.",
+        "ggggggggggg",
+        "g.gghhhgg.g",
+        "g..ggggg..g",
+        "...g...g..."
+      ],
+      pfeil: [
+        "r.......r",
+        "rr.....rr",
+        "rrr...rrr",
+        ".rrrorrr.",
+        ".rrrorrr.",
+        "..rryrr..",
+        "..rryrr..",
+        "...rrr...",
+        "....r...."
+      ],
+      kreisel: [
+        "....ppppp....",
+        "..ppqqqqqpp..",
+        ".ppqwwqwwqpp.",
+        "ppppppppppppp",
+        "pypypypypypyp",
+        "ppppppppppppp",
+        ".ppppppppppp.",
+        "...ppp.ppp..."
+      ],
+      boss: [
+        "..........mmmmm..........",
+        "........mmmmmmmmm........",
+        "......mmmmwwwwwmmmm......",
+        "....mmmmmwkkkkkwmmmmm....",
+        "..mmmmmmmwkkrkkwmmmmmmm..",
+        ".mmmnnmmmmwwwwwmmmmnnmmm.",
+        "mmmnnnnmmmmmmmmmmmnnnnmmm",
+        "mmnnnnnnmmmmmmmmmnnnnnnmm",
+        "mm.nnnnmmmmmmmmmmmnnnn.mm",
+        "m...mm..mmmmmmmmm..mm...m",
+        "m...mm...mm...mm...mm...m",
+        "....yy...yy...yy...yy...."
+      ]
+    };
+    const FARBEN = {
+      schiff: { a: "#e8eeff", b: "#4f6df5", c: "#ffd34a", d: "#ff5d73" },
+      kaefer: { g: "#46d17a", h: "#2a8f52", w: "#ffffff", k: "#10131f" },
+      pfeil: { r: "#ff4d5e", o: "#ffb0b8", y: "#ffd34a" },
+      kreisel: { p: "#a35cff", q: "#d6b3ff", w: "#ffffff", y: "#ffd34a" },
+      boss: { m: "#c2408a", n: "#ff7ac0", w: "#ffe3f1", k: "#1b0f2e", r: "#ff3b3b", y: "#ffd34a" }
+    };
+    const GROESSE = { schiff: 2, kaefer: 2, pfeil: 2, kreisel: 2, boss: 4 };
+    const weiss = new Proxy({}, { get: () => "#ffffff" });
+    const SP = {}, SPW = {};
+    for (const n in KARTEN) {
+      SP[n] = Retro.sprite(KARTEN[n], FARBEN[n], GROESSE[n]);
+      SPW[n] = Retro.sprite(KARTEN[n], weiss, GROESSE[n]);
+    }
+    const GEGNERFARBE = { kaefer: "#46d17a", pfeil: "#ff4d5e", kreisel: "#a35cff", brocken: "#a89cba" };
+
+    /* ---------- Hintergrund ---------- */
+    const himmel = x.createLinearGradient(0, 0, 0, H);
+    himmel.addColorStop(0, "#070a1c"); himmel.addColorStop(1, "#1d1246");
+    const sterne = [];
+    for (let i = 0; i < 90; i++) sterne.push({ x: R(0, W), y: R(0, H), e: (i % 3) + 1 });
+    const planet = { x: 270, y: 150, r: 44, f: 0 };
+    function hintergrundBewegen(dt, tempo) {
+      for (const s of sterne) {
+        s.y += s.e * s.e * 14 * tempo * dt;
+        if (s.y > H) { s.y -= H + 4; s.x = R(0, W); }
+      }
+      planet.y += 6 * tempo * dt;
+      if (planet.y - planet.r > H) { planet.y = -planet.r - R(200, 600); planet.x = R(40, W - 40); planet.r = R(26, 56); planet.f = (planet.f + 1) % 3; }
+    }
+    const PLANETFARBEN = [["#3b2d7a", "#5a44b0", "#7c64d6"], ["#7a2d4f", "#b0446e", "#e0708f"], ["#1f5b6e", "#2f8aa0", "#5cc6d6"]];
+    function hintergrundZeichnen() {
+      x.fillStyle = himmel; x.fillRect(-12, -12, W + 24, H + 24);
+      // Planet mit Streifen (in groben Pixeln)
+      const pf = PLANETFARBEN[planet.f], r = planet.r;
+      for (let yy = -r; yy < r; yy += 3) {
+        const b = Math.sqrt(r * r - yy * yy);
+        const band = Math.floor((yy + r) / (r / 3.5)) % 3;
+        x.fillStyle = pf[band];
+        x.fillRect(Math.round(planet.x - b), Math.round(planet.y + yy), Math.round(b * 2), 3);
+      }
+      for (const s of sterne) {
+        x.fillStyle = s.e === 3 ? "#ffffff" : s.e === 2 ? "#9fb2ff" : "#4a5490";
+        x.fillRect(s.x | 0, s.y | 0, s.e === 3 ? 2 : 1, s.e === 1 ? 1 : 2);
+      }
+    }
+
+    /* ---------- Teilchen und Texte ---------- */
+    let teile = [], pops = [], wackeln = 0;
+    function explosion(X, Y, farbe, n, kraft) {
+      n = n || 14; kraft = kraft || 1;
+      for (let i = 0; i < n; i++) {
+        const a = R(0, 6.283), v = R(40, 190) * kraft;
+        teile.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: R(0.3, 0.7), f: Math.random() < 0.3 ? "#fff6c8" : farbe, g: Math.random() < 0.4 ? 3 : 2 });
+      }
+    }
+    function teileBewegen(dt) {
+      for (const t of teile) { t.x += t.vx * dt; t.y += t.vy * dt; t.vx *= 0.96; t.vy *= 0.96; t.l -= dt; }
+      teile = teile.filter((t) => t.l > 0);
+      for (const p of pops) { p.y -= 30 * dt; p.t -= dt; }
+      pops = pops.filter((p) => p.t > 0);
+      wackeln *= Math.exp(-dt * 8);
+    }
+
+    /* ---------- Spielzustand ---------- */
+    let zustand = "start", S = null, endeT = 0, neuerRekord = false, zeit = 0;
+    let rekord = Retro.speicher.lesen("sternenjaeger-rekord", 0);
+
+    function neuesSpiel() {
+      S = {
+        punkte: 0, leben: 3, waffe: 1, schild: false, unverw: 1.5, tot: 0,
+        px: W / 2, py: H - 90, schuss: 0,
+        welle: 0, queue: [], qt: 0, banner: 0, bannerText: "",
+        gegner: [], kugeln: [], gkugeln: [], extras: [], boss: null, bossTot: null
+      };
+      teile = []; pops = [];
+      naechsteWelle();
+    }
+    function starten() {
+      T.init(); neuesSpiel(); zustand = "spiel";
+      SpielSDK.spielGestartet();
+    }
+    function spielEnde() {
+      zustand = "ende"; endeT = 0;
+      neuerRekord = S.punkte > rekord;
+      if (neuerRekord) { rekord = S.punkte; Retro.speicher.schreiben("sternenjaeger-rekord", rekord); }
+      T.melodie([392, 330, 262, 196], 0.16, "triangle", 0.06);
+      SpielSDK.spielVorbei(S.punkte);
+    }
+    function pause(an) {
+      if (an && zustand === "spiel") zustand = "pause";
+      else if (!an && zustand === "pause") { zustand = "spiel"; vorher = performance.now(); }
+    }
+
+    function punkte(n, X, Y) {
+      S.punkte += n;
+      pops.push({ x: X, y: Y, s: "+" + n, t: 0.8 });
+    }
+
+    /* ---------- Wellen ---------- */
+    function naechsteWelle() {
+      S.welle++; S.qt = -2.2; S.banner = 2.2;
+      if (S.welle % 5 === 0) { S.bannerText = "ACHTUNG: BOSS!"; S.queue = [{ t: 0, typ: "boss" }]; }
+      else { S.bannerText = "WELLE " + S.welle; S.queue = welleBauen(S.welle); }
+      if (S.welle > 1) T.melodie([523, 659, 784, 1047], 0.08, "square", 0.035);
+    }
+    function welleBauen(n) {
+      const q = []; let t = 0;
+      const typen = ["kaefer"];
+      if (n >= 2) typen.push("pfeil");
+      if (n >= 3) typen.push("kreisel");
+      if (n >= 4) typen.push("brocken");
+      const gruppen = 3 + Math.min(7, Math.ceil(n * 0.7));
+      for (let g = 0; g < gruppen; g++) {
+        const typ = g === 0 ? "kaefer" : typen[(Math.random() * typen.length) | 0];
+        if (typ === "kaefer") {
+          const k = 4 + Math.min(4, n >> 1), cx = R(70, W - 70), reihe = Math.random() < 0.5;
+          for (let i = 0; i < k; i++) {
+            const o = i - (k - 1) / 2;
+            q.push({ t: t + (reihe ? i * 0.28 : Math.abs(o) * 0.2), typ, x: reihe ? cx : K(cx + o * 30, 16, W - 16), a: reihe ? 40 : 14 });
+          }
+          t += 2 + k * 0.12;
+        } else if (typ === "pfeil") {
+          const k = 2 + Math.min(4, n >> 1);
+          for (let i = 0; i < k; i++) q.push({ t: t + i * 0.35, typ, x: R(30, W - 30) });
+          t += 1.6;
+        } else if (typ === "kreisel") {
+          const k = 1 + Math.min(2, (n / 4) | 0);
+          for (let i = 0; i < k; i++) q.push({ t: t + i * 0.6, typ, x: (W / (k + 1)) * (i + 1) });
+          t += 2.6;
+        } else {
+          q.push({ t, typ, x: R(50, W - 50) });
+          t += 1.4;
+        }
+        t -= Math.min(0.8, n * 0.06); // spätere Wellen kommen dichter
+      }
+      return q.sort((a, b) => a.t - b.t);
+    }
+    function brockenForm() {
+      const p = [];
+      for (let i = 0; i < 9; i++) p.push(R(0.72, 1));
+      return p;
+    }
+    function erzeugen(e) {
+      const n = S.welle;
+      if (e.typ === "boss") {
+        const hp = 80 + n * 14;
+        S.boss = { x: W / 2, y: -70, hp, max: hp, t: 0, mt: 1.5, muster: 0, blitz: 0 };
+        T.piep(110, 0.8, "sawtooth", 0.06, 55);
+        return;
+      }
+      const g = { typ: e.typ, x: e.x, x0: e.x, y: -20, t: 0, blitz: 0, ph: R(0, 6) };
+      if (e.typ === "kaefer") Object.assign(g, { hp: 1 + ((n / 6) | 0), r: 10, vy: 90 + n * 5, a: e.a, pkt: 100 });
+      if (e.typ === "pfeil") Object.assign(g, { hp: 1 + ((n / 8) | 0), r: 9, vy: 170, vx: 0, modus: 0, pkt: 150 });
+      if (e.typ === "kreisel") Object.assign(g, { hp: 3 + ((n / 3) | 0), r: 13, vy: 120, zielY: R(90, 220), bleib: 5.5, sch: R(0.6, 1.4), pkt: 300 });
+      if (e.typ === "brocken") Object.assign(g, { hp: 6 + ((n / 3) | 0), r: 18, vy: R(55, 80) + n * 2, vx: R(-25, 25), rot: 0, drehe: R(-1.5, 1.5), form: brockenForm(), pkt: 250 });
+      S.gegner.push(g);
+    }
+
+    /* ---------- Schiessen ---------- */
+    function feuern() {
+      const w = S.waffe, X = S.px, Y = S.py - 14;
+      const k = (dx, vx) => S.kugeln.push({ x: X + dx, y: Y, vx, vy: -600 });
+      if (w === 1) k(0, 0);
+      else if (w === 2) { k(-5, 0); k(5, 0); }
+      else {
+        k(0, 0); k(-7, -70); k(7, 70);
+        if (w >= 4) { k(-12, -170); k(12, 170); }
+      }
+      T.piep(880, 0.04, "square", 0.01, 600);
+    }
+    function zielschuss(X, Y, v, anz) {
+      const w = Math.atan2(S.py - Y, S.px - X);
+      for (let i = 0; i < anz; i++) {
+        const a = w + (i - (anz - 1) / 2) * 0.22;
+        S.gkugeln.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
+      }
+      T.piep(300, 0.07, "triangle", 0.03, 200);
+    }
+    function ring(X, Y, k, v, versatz) {
+      for (let i = 0; i < k; i++) {
+        const a = versatz + (i / k) * Math.PI * 2;
+        S.gkugeln.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
+      }
+    }
+
+    /* ---------- Treffer ---------- */
+    function treffeGegner(g, schaden) {
+      g.hp -= schaden || 1; g.blitz = 0.06;
+      if (g.hp > 0) { T.piep(220, 0.03, "square", 0.012); return; }
+      punkte(g.pkt, g.x, g.y);
+      explosion(g.x, g.y, GEGNERFARBE[g.typ], g.typ === "brocken" ? 22 : 14);
+      T.rauschen(0.22, 0.08, 1400);
+      const chance = g.typ === "kreisel" || g.typ === "brocken" ? 0.22 : 0.05;
+      if (Math.random() < chance) {
+        const r = Math.random();
+        const typ = r < 0.5 ? "W" : r < 0.8 ? "S" : (S.leben < 5 ? "L" : "W");
+        S.extras.push({ x: g.x, y: g.y, typ, t: 0 });
+      }
+    }
+    function treffeBoss() {
+      const b = S.boss;
+      b.hp--; b.blitz = 0.05; S.punkte += 10;
+      if (b.hp > 0) { if (Math.random() < 0.3) T.piep(160, 0.03, "square", 0.012); return; }
+      punkte(3000 + S.welle * 300, b.x, b.y);
+      S.bossTot = { x: b.x, y: b.y, t: 1.4, n: 0 };
+      S.extras.push({ x: b.x - 20, y: b.y, typ: "W", t: 0 }, { x: b.x + 20, y: b.y, typ: S.leben < 5 ? "L" : "S", t: 0 });
+      S.gkugeln = [];
+      S.boss = null; wackeln = 14;
+      T.rauschen(1.2, 0.25, 700);
+    }
+    function getroffen() {
+      if (S.unverw > 0 || S.tot) return;
+      if (S.schild) {
+        S.schild = false; S.unverw = 1.2;
+        explosion(S.px, S.py, "#5ee7ff", 12);
+        T.piep(700, 0.25, "triangle", 0.05, 200);
+        return;
+      }
+      S.leben--; S.waffe = Math.max(1, S.waffe - 1); S.unverw = 2.2; wackeln = 10;
+      explosion(S.px, S.py, "#ffd34a", 24, 1.2);
+      T.rauschen(0.5, 0.2, 900);
+      S.gkugeln = S.gkugeln.filter((k) => Math.hypot(k.x - S.px, k.y - S.py) > 90);
+      if (S.leben <= 0) { S.tot = 1.6; explosion(S.px, S.py, "#ff7a45", 40, 1.6); }
+    }
+    function einsammeln(e) {
+      if (e.typ === "W") {
+        if (S.waffe < 5) { S.waffe++; pops.push({ x: e.x, y: e.y, s: "WAFFE " + S.waffe, t: 1 }); }
+        else punkte(500, e.x, e.y);
+      } else if (e.typ === "S") { S.schild = true; pops.push({ x: e.x, y: e.y, s: "SCHILD", t: 1 }); }
+      else { S.leben = Math.min(5, S.leben + 1); pops.push({ x: e.x, y: e.y, s: "+1 LEBEN", t: 1 }); }
+      T.melodie([660, 880, 1175], 0.06, "square", 0.04);
+    }
+
+    /* ---------- Eingabe ---------- */
+    const tasten = {};
+    const taste = (...n) => n.some((k) => tasten[k]);
+    let ziehen = null;
+    addEventListener("keydown", (e) => {
+      tasten[e.code] = true;
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+      if (e.code === "KeyM") T.umschalten();
+      if (e.code === "KeyP" || e.code === "Escape") { if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); }
+      if (e.code === "Space" || e.code === "Enter") {
+        if (zustand === "start" || (zustand === "ende" && endeT > 0.8)) starten();
+        else if (zustand === "pause") pause(false);
+      }
+    });
+    addEventListener("keyup", (e) => { tasten[e.code] = false; });
+    const c = document.getElementById("c");
+    c.addEventListener("pointerdown", (e) => {
+      const p = L.pos(e);
+      T.init();
+      if (zustand === "start") { starten(); return; }
+      if (zustand === "ende") { if (endeT > 0.8) starten(); return; }
+      if (zustand === "pause") { pause(false); return; }
+      if (p.x > W - 46 && p.y < 44) { pause(true); return; }
+      if (p.x < 46 && p.y > H - 40) { T.umschalten(); return; }
+      ziehen = p;
+      try { c.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+    });
+    c.addEventListener("pointermove", (e) => {
+      if (!ziehen || zustand !== "spiel" || !S || S.tot) return;
+      const p = L.pos(e);
+      S.px = K(S.px + (p.x - ziehen.x) * 1.35, 14, W - 14);
+      S.py = K(S.py + (p.y - ziehen.y) * 1.35, 70, H - 24);
+      ziehen = p;
+    });
+    const loslassen = () => { ziehen = null; };
+    c.addEventListener("pointerup", loslassen);
+    c.addEventListener("pointercancel", loslassen);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+
+    /* ---------- Spiellogik ---------- */
+    function update(dt) {
+      zeit += dt;
+      if (zustand === "pause") return;
+      hintergrundBewegen(dt, zustand === "spiel" ? 1.6 : 0.8);
+      teileBewegen(dt);
+      if (zustand === "ende") { endeT += dt; return; }
+      if (zustand !== "spiel") return;
+
+      // Spieler
+      if (!S.tot) {
+        const dx = (taste("ArrowRight", "KeyD") ? 1 : 0) - (taste("ArrowLeft", "KeyA") ? 1 : 0);
+        const dy = (taste("ArrowDown", "KeyS") ? 1 : 0) - (taste("ArrowUp", "KeyW") ? 1 : 0);
+        S.px = K(S.px + dx * 290 * dt, 14, W - 14);
+        S.py = K(S.py + dy * 290 * dt, 70, H - 24);
+        S.schuss -= dt;
+        if (S.schuss <= 0) { feuern(); S.schuss = S.waffe >= 5 ? 0.11 : 0.15; }
+      } else {
+        S.tot -= dt;
+        if (S.tot <= 0) { spielEnde(); return; }
+      }
+      S.unverw = Math.max(0, S.unverw - dt);
+      S.banner = Math.max(0, S.banner - dt);
+
+      // Wellen-Warteschlange
+      S.qt += dt;
+      while (S.queue.length && S.queue[0].t <= S.qt) erzeugen(S.queue.shift());
+
+      // Gegner
+      for (const g of S.gegner) {
+        g.t += dt; g.blitz = Math.max(0, g.blitz - dt);
+        if (g.typ === "kaefer") {
+          g.y += g.vy * dt; g.x = g.x0 + Math.sin(g.t * 2.2 + g.ph) * g.a;
+        } else if (g.typ === "pfeil") {
+          if (g.modus === 0) {
+            g.y += g.vy * dt;
+            if (g.y > 100 + g.ph * 14) {
+              g.modus = 1;
+              const ddx = S.px - g.x, ddy = S.py - g.y, l = Math.hypot(ddx, ddy) || 1, v = 320 + S.welle * 8;
+              g.vx = ddx / l * v; g.vy = Math.max(120, ddy / l * v);
+              T.piep(500, 0.15, "sawtooth", 0.02, 900);
+            }
+          } else { g.x += g.vx * dt; g.y += g.vy * dt; }
+        } else if (g.typ === "kreisel") {
+          if (g.bleib > 0 && g.y < g.zielY) g.y += g.vy * dt;
+          else if (g.bleib > 0) {
+            g.bleib -= dt;
+            g.x = g.x0 + Math.sin(g.t * 1.3) * 30;
+            g.sch -= dt;
+            if (g.sch <= 0 && !S.tot) { zielschuss(g.x, g.y + 8, 160 + S.welle * 6, S.welle >= 8 ? 3 : 1); g.sch = Math.max(0.8, 1.8 - S.welle * 0.06); }
+          } else g.y += 150 * dt;
+        } else {
+          g.x += g.vx * dt; g.y += g.vy * dt; g.rot += g.drehe * dt;
+          if ((g.x < 20 && g.vx < 0) || (g.x > W - 20 && g.vx > 0)) g.vx = -g.vx;
+        }
+        if (!S.tot && g.hp > 0 && Math.hypot(g.x - S.px, g.y - S.py) < g.r + 6) { getroffen(); treffeGegner(g, 3); }
+      }
+      S.gegner = S.gegner.filter((g) => g.hp > 0 && g.y < H + 40 && g.x > -60 && g.x < W + 60);
+
+      // Boss
+      const b = S.boss;
+      if (b) {
+        b.t += dt; b.blitz = Math.max(0, b.blitz - dt);
+        if (b.y < 110) b.y += 60 * dt;
+        else {
+          b.x = W / 2 + Math.sin(b.t * 0.7) * (W / 2 - 60);
+          b.mt -= dt;
+          const wut = b.hp < b.max / 2;
+          if (b.mt <= 0 && !S.tot) {
+            const v = 150 + S.welle * 4;
+            if (b.muster === 0) {
+              const k = wut ? 11 : 7;
+              for (let i = 0; i < k; i++) {
+                const a = Math.PI / 2 + (i - (k - 1) / 2) * 0.17;
+                S.gkugeln.push({ x: b.x, y: b.y + 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
+              }
+              T.piep(240, 0.12, "sawtooth", 0.03, 120);
+            } else if (b.muster === 1) zielschuss(b.x, b.y + 20, v + 70, wut ? 5 : 3);
+            else { ring(b.x, b.y, wut ? 18 : 12, v * 0.85, R(0, 1)); T.piep(180, 0.2, "sawtooth", 0.03, 90); }
+            b.muster = (b.muster + 1) % 3;
+            b.mt = wut ? 0.85 : 1.3;
+          }
+        }
+        if (!S.tot && Math.abs(b.x - S.px) < 46 && Math.abs(b.y - S.py) < 26) getroffen();
+      }
+      if (S.bossTot) {
+        const bt = S.bossTot;
+        bt.t -= dt; bt.n -= dt;
+        if (bt.n <= 0) { explosion(bt.x + R(-45, 45), bt.y + R(-22, 22), Math.random() < 0.5 ? "#ff7ac0" : "#ffd34a", 16); bt.n = 0.09; T.rauschen(0.2, 0.08, 1000); }
+        if (bt.t <= 0) { explosion(bt.x, bt.y, "#ffffff", 50, 2); S.bossTot = null; }
+      }
+
+      // Kugeln
+      for (const k of S.kugeln) {
+        k.x += k.vx * dt; k.y += k.vy * dt;
+        for (const g of S.gegner) {
+          if (g.hp > 0 && Math.abs(k.x - g.x) < g.r + 3 && Math.abs(k.y - g.y) < g.r + 6) { k.weg = true; treffeGegner(g); break; }
+        }
+        if (!k.weg && S.boss && S.boss.y > 0 && Math.abs(k.x - S.boss.x) < 46 && Math.abs(k.y - S.boss.y) < 22) { k.weg = true; treffeBoss(); }
+      }
+      S.kugeln = S.kugeln.filter((k) => !k.weg && k.y > -20 && k.x > -20 && k.x < W + 20);
+      for (const k of S.gkugeln) {
+        k.x += k.vx * dt; k.y += k.vy * dt;
+        if (!S.tot && Math.abs(k.x - S.px) < 6 && Math.abs(k.y - S.py) < 7) { k.weg = true; getroffen(); }
+      }
+      S.gkugeln = S.gkugeln.filter((k) => !k.weg && k.y > -20 && k.y < H + 20 && k.x > -20 && k.x < W + 20);
+
+      // Extras
+      for (const e of S.extras) {
+        e.t += dt; e.y += 70 * dt; e.x += Math.sin(e.t * 3) * 20 * dt;
+        if (!S.tot && Math.hypot(e.x - S.px, e.y - S.py) < 22) { e.weg = true; einsammeln(e); }
+      }
+      S.extras = S.extras.filter((e) => !e.weg && e.y < H + 20);
+
+      // Welle geschafft?
+      if (S.qt > 0 && !S.queue.length && !S.gegner.length && !S.boss && !S.bossTot && !S.tot) {
+        punkte(100 * S.welle, W / 2, H / 2);
+        naechsteWelle();
+      }
+    }
+
+    /* ---------- Zeichnen ---------- */
+    function bild(name, X, Y, blitz) {
+      const s = blitz ? SPW[name] : SP[name];
+      x.drawImage(s, Math.round(X - s.width / 2), Math.round(Y - s.height / 2));
+    }
+    function brockenZeichnen(g) {
+      x.save(); x.translate(Math.round(g.x), Math.round(g.y)); x.rotate(Math.round(g.rot * 4) / 4);
+      x.beginPath();
+      g.form.forEach((f, i) => { const a = (i / g.form.length) * Math.PI * 2; x.lineTo(Math.cos(a) * g.r * f, Math.sin(a) * g.r * f); });
+      x.closePath();
+      x.fillStyle = g.blitz > 0 ? "#ffffff" : "#8b7f9e"; x.fill();
+      x.lineWidth = 2; x.strokeStyle = "#4d4560"; x.stroke();
+      if (!g.blitz) {
+        x.fillStyle = "#6a6080";
+        x.fillRect(-7, -5, 6, 5); x.fillRect(4, 3, 5, 4); x.fillRect(-2, 7, 4, 3);
+      }
+      x.restore();
+    }
+    function extraZeichnen(e) {
+      const farbe = e.typ === "W" ? "#ff9a3c" : e.typ === "S" ? "#41d9ff" : "#ff4d6d";
+      const X = Math.round(e.x), Y = Math.round(e.y);
+      const puls = Math.floor(zeit * 6) % 2;
+      x.fillStyle = "#141a33"; x.fillRect(X - 10, Y - 10, 20, 20);
+      x.fillStyle = farbe; x.fillRect(X - 9, Y - 9, 18, 18);
+      x.fillStyle = puls ? "#ffffff" : "#141a33"; x.fillRect(X - 7, Y - 7, 14, 14);
+      txt(e.typ === "L" ? "+" : e.typ, X, Y + 1, { groesse: 8, schrift: "titel", farbe: puls ? farbe : "#fff", schatten: false });
+    }
+    function spielerZeichnen() {
+      if (S.tot) return;
+      if (S.unverw > 0 && Math.floor(zeit * 18) % 2) return;
+      const flamme = Math.floor(zeit * 30) % 2;
+      x.fillStyle = flamme ? "#ffd34a" : "#ff7a45";
+      x.fillRect(Math.round(S.px) - 3, Math.round(S.py) + 10, 6, 4 + (flamme ? 4 : 2));
+      x.fillStyle = "#ffffff"; x.fillRect(Math.round(S.px) - 1, Math.round(S.py) + 10, 2, 3);
+      bild("schiff", S.px, S.py);
+      if (S.schild) {
+        x.strokeStyle = Math.floor(zeit * 8) % 2 ? "#41d9ff" : "#a8f0ff"; x.lineWidth = 2;
+        x.beginPath(); x.arc(Math.round(S.px), Math.round(S.py), 21, 0, 7); x.stroke();
+      }
+    }
+    function herz(X, Y, voll) {
+      const k = [".rr.rr.", "rrrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."];
+      x.fillStyle = voll ? "#ff4d6d" : "#3a3560";
+      k.forEach((z, yy) => { for (let xx = 0; xx < z.length; xx++) if (z[xx] === "r") x.fillRect(X + xx * 2, Y + yy * 2, 2, 2); });
+    }
+    function hud() {
+      txt(String(S.punkte).padStart(7, "0"), 12, 20, { groesse: 12, schrift: "titel", ausrichtung: "left", farbe: "#ffffff" });
+      txt("WELLE " + S.welle, 12, 38, { groesse: 8, schrift: "titel", ausrichtung: "left", farbe: "#9fb2ff" });
+      for (let i = 0; i < Math.min(5, Math.max(3, S.leben)); i++) herz(W - 70 - i * 17, 14, i < S.leben);
+      // Pause-Knopf
+      x.fillStyle = "#141a33"; x.fillRect(W - 36, 8, 26, 26);
+      x.fillStyle = "#ffffff"; x.fillRect(W - 29, 14, 4, 14); x.fillRect(W - 21, 14, 4, 14);
+      // Waffenstufe
+      txt("WAFFE", 52, H - 16, { groesse: 8, schrift: "titel", ausrichtung: "left", farbe: "#9fb2ff" });
+      for (let i = 0; i < 5; i++) { x.fillStyle = i < S.waffe ? "#ff9a3c" : "#2a2f55"; x.fillRect(100 + i * 10, H - 21, 8, 10); }
+      tonSymbol();
+      if (S.boss) {
+        const b = S.boss;
+        x.fillStyle = "#141a33"; x.fillRect(20, 52, W - 40, 8);
+        x.fillStyle = b.hp < b.max / 2 ? "#ff3b3b" : "#ff7ac0"; x.fillRect(22, 54, Math.max(0, (W - 44) * b.hp / b.max), 4);
+      }
+      if (S.banner > 0) {
+        const sicht = Math.floor(S.banner * 8) % 2 || S.banner < 1.6;
+        if (sicht) txt(S.bannerText, W / 2, H / 2 - 40, { groesse: 16, schrift: "titel", farbe: S.welle % 5 === 0 ? "#ff7ac0" : "#ffd34a" });
+      }
+    }
+    function tonSymbol() {
+      const X = 14, Y = H - 26;
+      x.fillStyle = "#9fb2ff";
+      x.fillRect(X, Y + 4, 4, 6); x.fillRect(X + 4, Y + 2, 2, 10); x.fillRect(X + 6, Y, 2, 14);
+      if (T.an) { x.fillRect(X + 11, Y + 3, 2, 8); x.fillRect(X + 15, Y + 1, 2, 12); }
+      else { x.fillStyle = "#ff4d6d"; for (let i = 0; i < 8; i++) { x.fillRect(X + 10 + i, Y + 3 + i, 2, 2); x.fillRect(X + 17 - i, Y + 3 + i, 2, 2); } }
+    }
+    function abdunkeln(a) { x.fillStyle = "rgba(7,10,28," + a + ")"; x.fillRect(0, 0, W, H); }
+
+    function zeichnen() {
+      x.save();
+      if (wackeln > 0.4) x.translate(Math.round(R(-wackeln, wackeln)), Math.round(R(-wackeln, wackeln)));
+      hintergrundZeichnen();
+      if (S && zustand !== "start") {
+        for (const e of S.extras) extraZeichnen(e);
+        for (const g of S.gegner) { if (g.typ === "brocken") brockenZeichnen(g); else bild(g.typ, g.x, g.y, g.blitz > 0); }
+        if (S.boss) bild("boss", S.boss.x, S.boss.y, S.boss.blitz > 0);
+        x.fillStyle = "#fff6a8";
+        for (const k of S.kugeln) x.fillRect(Math.round(k.x) - 1, Math.round(k.y) - 6, 3, 10);
+        for (const k of S.gkugeln) {
+          x.fillStyle = "#ff4dc4"; x.fillRect(Math.round(k.x) - 3, Math.round(k.y) - 3, 6, 6);
+          x.fillStyle = "#ffffff"; x.fillRect(Math.round(k.x) - 1, Math.round(k.y) - 1, 2, 2);
+        }
+        spielerZeichnen();
+      }
+      for (const t of teile) { x.fillStyle = t.f; x.fillRect(Math.round(t.x), Math.round(t.y), t.g, t.g); }
+      for (const p of pops) txt(p.s, p.x, p.y, { groesse: 8, schrift: "titel", farbe: "#ffe680" });
+      x.restore();
+
+      if (zustand === "start") {
+        txt("STAR", W / 2, 150, { groesse: 32, schrift: "titel", farbe: "#ffffff", schatten: "#4f6df5", schattenAbstand: 4 });
+        txt("HUNTER", W / 2, 196, { groesse: 32, schrift: "titel", farbe: "#ffd34a", schatten: "#c2408a", schattenAbstand: 4 });
+        x.save(); x.translate(W / 2, 300 + Math.round(Math.sin(zeit * 2) * 6)); x.scale(2, 2);
+        x.drawImage(SP.schiff, -SP.schiff.width / 2, -SP.schiff.height / 2);
+        x.fillStyle = Math.floor(zeit * 30) % 2 ? "#ffd34a" : "#ff7a45"; x.fillRect(-3, 11, 6, 6);
+        x.restore();
+        if (Math.floor(zeit * 2.5) % 2) txt("Tippen oder Leertaste", W / 2, 410, { groesse: 18, farbe: "#ffd34a" });
+        txt("Ziehen / Pfeiltasten: fliegen", W / 2, 460, { groesse: 15, farbe: "#c7d0ff" });
+        txt("Geschossen wird automatisch", W / 2, 484, { groesse: 15, farbe: "#c7d0ff" });
+        txt("W = Waffe   S = Schild   + = Leben", W / 2, 508, { groesse: 15, farbe: "#c7d0ff" });
+        if (rekord) txt("REKORD " + rekord, W / 2, 560, { groesse: 10, schrift: "titel", farbe: "#ff7ac0" });
+        tonSymbol();
+      } else if (zustand === "pause") {
+        abdunkeln(0.7);
+        txt("PAUSE", W / 2, H / 2 - 20, { groesse: 24, schrift: "titel" });
+        txt("Tippen oder P zum Weiterspielen", W / 2, H / 2 + 24, { groesse: 16, farbe: "#c7d0ff" });
+      } else if (zustand === "ende") {
+        abdunkeln(Math.min(0.75, endeT * 1.5));
+        txt("ABGESCHOSSEN", W / 2, 200, { groesse: 18, schrift: "titel", farbe: "#ff4d6d" });
+        txt(String(S.punkte), W / 2, 260, { groesse: 32, schrift: "titel", farbe: "#ffd34a" });
+        txt("Punkte · Welle " + S.welle, W / 2, 300, { groesse: 16, farbe: "#c7d0ff" });
+        if (neuerRekord) { if (Math.floor(zeit * 4) % 2) txt("NEUER REKORD!", W / 2, 350, { groesse: 12, schrift: "titel", farbe: "#46d17a" }); }
+        else txt("Rekord " + rekord, W / 2, 350, { groesse: 16, farbe: "#c7d0ff" });
+        if (endeT > 0.8) txt("Tippen für neue Runde", W / 2, 430, { groesse: 18, farbe: "#ffffff" });
+      } else if (S) hud();
+    }
+
+    /* ---------- Game-Loop ---------- */
+    let vorher = performance.now();
+    function loop(jetzt) {
+      const dt = Math.min(0.05, (jetzt - vorher) / 1000); vorher = jetzt;
+      update(dt);
+      zeichnen();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__sj = { starten, get S() { return S; }, get zustand() { return zustand; } };
+  })();
+  </script>
+</body>
+</html>

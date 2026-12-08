@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tower Stack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../sdk/retro.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1b2140; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    body { display: grid; place-items: center; }
+    canvas { display: block; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script src="../../sdk/spiel-sdk.js"></script>
+  <script src="../../sdk/retro-kit.js"></script>
+  <script>
+  /*
+    TOWER STACK (Ordner: turmbau)
+    Ein Stockwerk schwingt hin und her. Tippen setzt es ab.
+    Was übersteht, wird abgeschnitten. Genau getroffen = PERFEKT,
+    drei Mal hintereinander perfekt lässt den Turm wieder breiter werden.
+  */
+  (() => {
+    "use strict";
+    const W = 360, H = 640, BH = 22, BASIS = 200, BODEN = H - 96;
+    const L = Retro.leinwand(document.getElementById("c"), W, H), x = L.x;
+    const T = Retro.ton, R = Retro.zufall, K = Retro.klemmen;
+    const txt = (s, X, Y, o) => Retro.text(x, s, X, Y, o);
+    const FARBEN = [
+      ["#ff6b6b", "#c94350", "#ffd1d1"], ["#ffb347", "#c97a2a", "#ffe9c2"], ["#ffe066", "#c9a93a", "#fff7c9"],
+      ["#7bd88f", "#3f9a58", "#d8ffe0"], ["#5ec8ff", "#2f88c4", "#d2f1ff"], ["#8a7bff", "#5a48c9", "#e0dbff"],
+      ["#ff7ac0", "#c2408a", "#ffd6ec"]
+    ];
+    const TONLEITER = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319];
+
+    /* ---------- Himmel je nach Höhe ---------- */
+    const HIMMEL = [
+      [0, "#5ec8ff", "#c9f0ff"],
+      [700, "#ff8f6b", "#ffd08a"],
+      [1500, "#3a2a7a", "#a0508f"],
+      [2300, "#0b0f2a", "#241a55"],
+      [4000, "#05060f", "#120c2c"]
+    ];
+    function mischen(a, b, t) {
+      const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+      const k = (s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+      return "rgb(" + k(16) + "," + k(8) + "," + k(0) + ")";
+    }
+    function himmelFarben(h) {
+      for (let i = 0; i < HIMMEL.length - 1; i++) {
+        const a = HIMMEL[i], b = HIMMEL[i + 1];
+        if (h <= b[0]) { const t = (h - a[0]) / (b[0] - a[0]); return [mischen(a[1], b[1], t), mischen(a[2], b[2], t)]; }
+      }
+      const l = HIMMEL[HIMMEL.length - 1]; return [l[1], l[2]];
+    }
+    const sterne = [];
+    for (let i = 0; i < 70; i++) sterne.push({ x: R(0, W), y: R(0, H), g: Math.random() < 0.2 ? 2 : 1, p: R(0, 6) });
+    const wolkeBild = Retro.sprite([
+      "....wwww........",
+      "..wwwwwwww.www..",
+      ".wwwwwwwwwwwwwww",
+      "wwwwwwwwwwwwwwww",
+      ".ssssssssssssss."
+    ], { w: "#ffffff", s: "#dbe9f7" }, 3);
+    const wolken = [];
+    for (let i = 0; i < 9; i++) wolken.push({ x: R(-40, W), h: 150 + i * 170 + R(0, 80), v: R(6, 16) * (Math.random() < 0.5 ? 1 : -1) });
+    const stadt = [];
+    for (let xx = -10; xx < W + 20;) { const w = R(24, 46) | 0; stadt.push({ x: xx, w, h: R(30, 90) | 0 }); xx += w + 2; }
+
+    /* ---------- Zustand ---------- */
+    let zustand = "start", S = null, zeit = 0, endeT = 0, neuerRekord = false;
+    let rekord = Retro.speicher.lesen("turmbau-rekord", 0);
+    let kam = 0, zoom = 1, teile = [], pops = [], wackeln = 0, blitz = 0;
+
+    function neuesSpiel() {
+      S = {
+        bloecke: [{ x: (W - BASIS) / 2, w: BASIS, f: -1 }],
+        bew: null, fallend: [], combo: 0, punkte: 0, perfekte: 0, tot: 0
+      };
+      kam = 0; zoom = 1; teile = []; pops = [];
+      neuerBlock();
+    }
+    function neuerBlock() {
+      const n = S.bloecke.length, oben = S.bloecke[n - 1];
+      const rechts = n % 2 === 0;
+      const v = Math.min(360, 120 + n * 5.5);
+      S.bew = { x: rechts ? W + 4 : -oben.w - 4, w: oben.w, dir: rechts ? -1 : 1, v, f: (n - 1) % FARBEN.length, t: 0 };
+    }
+    function starten() { T.init(); neuesSpiel(); zustand = "spiel"; SpielSDK.spielGestartet(); }
+    function spielEnde() {
+      zustand = "ende"; endeT = 0;
+      neuerRekord = S.punkte > rekord;
+      if (neuerRekord) { rekord = S.punkte; Retro.speicher.schreiben("turmbau-rekord", rekord); }
+      SpielSDK.spielVorbei(S.punkte);
+    }
+    function pause(an) {
+      if (an && zustand === "spiel") zustand = "pause";
+      else if (!an && zustand === "pause") { zustand = "spiel"; vorher = performance.now(); }
+    }
+
+    const blockY = (i) => BODEN - (i + 1) * BH; // Oberkante von Stockwerk i (Weltkoordinate)
+
+    function absetzen() {
+      if (!S || S.tot || !S.bew) return;
+      const n = S.bloecke.length, a = S.bloecke[n - 1], b = S.bew;
+      const l = Math.max(a.x, b.x), r = Math.min(a.x + a.w, b.x + b.w);
+      const y = blockY(n);
+      if (r - l <= 2) {
+        // Daneben: ganzes Stockwerk fällt
+        S.fallend.push({ x: b.x, y, w: b.w, f: b.f, vx: b.dir * b.v * 0.4, vy: -60, rot: 0, vr: b.dir * 2.5 });
+        S.bew = null; S.tot = 1.3; wackeln = 8;
+        T.rauschen(0.6, 0.2, 600); T.piep(200, 0.6, "sawtooth", 0.05, 60);
+        return;
+      }
+      let neu;
+      if (Math.abs(b.x - a.x) <= 4) {
+        S.combo++; S.perfekte++;
+        let w = a.w, nx = a.x;
+        if (S.combo >= 3 && w < BASIS) { const nw = Math.min(BASIS, w + 10); nx = K(a.x - (nw - w) / 2, 0, W - nw); w = nw; }
+        neu = { x: nx, w, f: b.f, perfekt: 0.35 };
+        const bonus = Math.min(S.combo, 5);
+        S.punkte += 1 + bonus;
+        pops.push({ x: nx + w / 2, y: y - 14, s: S.combo > 1 ? "PERFEKT x" + S.combo : "PERFEKT", t: 1 });
+        for (let i = 0; i < 18; i++) teile.push({ x: nx + R(0, w), y: y + R(0, BH), vx: R(-60, 60), vy: R(-140, -40), l: R(0.4, 0.8), f: "#ffffff", g: 2 });
+        T.piep(TONLEITER[Math.min(S.combo - 1, TONLEITER.length - 1)], 0.18, "square", 0.05);
+        T.piep(TONLEITER[Math.min(S.combo + 1, TONLEITER.length - 1)], 0.18, "square", 0.03, null, 0.07);
+        blitz = 0.12;
+      } else {
+        S.combo = 0;
+        neu = { x: l, w: r - l, f: b.f };
+        // abgeschnittenes Stück fällt herunter
+        const stueckX = b.x < a.x ? b.x : r, stueckW = b.x < a.x ? a.x - b.x : b.x + b.w - r;
+        S.fallend.push({ x: stueckX, y, w: stueckW, f: b.f, vx: (b.x < a.x ? -1 : 1) * R(20, 60), vy: -40, rot: 0, vr: (b.x < a.x ? -1 : 1) * R(1, 3) });
+        S.punkte += 1;
+        T.piep(180 + Math.min(n, 60) * 4, 0.12, "square", 0.05, 90);
+        T.rauschen(0.12, 0.07, 1200);
+        for (let i = 0; i < 8; i++) teile.push({ x: l + R(0, r - l), y: y + BH, vx: R(-40, 40), vy: R(-60, 0), l: R(0.3, 0.6), f: "#c9b38a", g: 2 });
+      }
+      S.bloecke.push(neu);
+      wackeln = Math.max(wackeln, 2);
+      if (S.bloecke.length % 10 === 1) {
+        pops.push({ x: W / 2, y: y - 50, s: (S.bloecke.length - 1) + " STOCKWERKE!", t: 1.6, gross: true });
+        T.melodie([523, 659, 784, 1047], 0.09, "square", 0.04);
+      }
+      neuerBlock();
+    }
+
+    /* ---------- Eingabe ---------- */
+    function tippen(p) {
+      T.init();
+      if (zustand === "start") { starten(); return; }
+      if (zustand === "ende") { if (endeT > 1) starten(); return; }
+      if (zustand === "pause") { pause(false); return; }
+      if (p && p.x > W - 46 && p.y < 44) { pause(true); return; }
+      if (p && p.x < 44 && p.y > H - 40) { T.umschalten(); return; }
+      absetzen();
+    }
+    addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+      if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowDown") { e.preventDefault(); tippen(null); }
+      if (e.code === "KeyM") T.umschalten();
+      if (e.code === "KeyP" || e.code === "Escape") { if (zustand === "spiel") pause(true); else if (zustand === "pause") pause(false); }
+    });
+    document.getElementById("c").addEventListener("pointerdown", (e) => tippen(L.pos(e)));
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+
+    /* ---------- Logik ---------- */
+    function update(dt) {
+      zeit += dt;
+      if (zustand === "pause") return;
+      for (const w of wolken) { w.x += w.v * dt; if (w.x > W + 50) w.x = -60; if (w.x < -60) w.x = W + 50; }
+      for (const t of teile) { t.x += t.vx * dt; t.y += t.vy * dt; t.vy += 400 * dt; t.l -= dt; }
+      teile = teile.filter((t) => t.l > 0);
+      for (const p of pops) { p.y -= 24 * dt; p.t -= dt; }
+      pops = pops.filter((p) => p.t > 0);
+      wackeln *= Math.exp(-dt * 9); blitz = Math.max(0, blitz - dt);
+      if (!S) { kam += (0 - kam) * Math.min(1, dt * 3); return; }
+      for (const b of S.bloecke) if (b.perfekt) b.perfekt = Math.max(0, b.perfekt - dt);
+      for (const f of S.fallend) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 1400 * dt; f.rot += f.vr * dt; }
+      S.fallend = S.fallend.filter((f) => f.y < BODEN + 400);
+
+      if (zustand === "spiel") {
+        const b = S.bew;
+        if (b) {
+          b.t += dt;
+          b.x += b.dir * b.v * dt;
+          const min = -b.w * 0.35, max = W - b.w * 0.65;
+          if (b.x < min && b.dir < 0) { b.x = min; b.dir = 1; }
+          if (b.x > max && b.dir > 0) { b.x = max; b.dir = -1; }
+        }
+        if (S.tot) { S.tot -= dt; if (S.tot <= 0) spielEnde(); }
+        // Kamera folgt der Turmspitze
+        const ziel = Math.max(0, S.bloecke.length * BH - (BODEN - 250));
+        kam += (ziel - kam) * Math.min(1, dt * 4);
+        zoom += (1 - zoom) * Math.min(1, dt * 3);
+      } else if (zustand === "ende") {
+        endeT += dt;
+        // ganzer Turm ins Bild
+        const hoehe = S.bloecke.length * BH + 60;
+        const z = Math.min(1, (BODEN - 300) / hoehe);
+        zoom += (z - zoom) * Math.min(1, dt * 2.5);
+        kam += (0 - kam) * Math.min(1, dt * 2.5);
+      }
+    }
+
+    /* ---------- Zeichnen ---------- */
+    function stockwerk(X, Y, w, f, hell) {
+      X = Math.round(X); Y = Math.round(Y); w = Math.round(w);
+      if (w <= 0) return;
+      const c = f < 0 ? ["#9aa3b5", "#646d82", "#d4d9e3"] : FARBEN[f];
+      x.fillStyle = hell ? "#ffffff" : c[0]; x.fillRect(X, Y, w, BH);
+      x.fillStyle = c[1]; x.fillRect(X, Y + BH - 4, w, 4);
+      x.fillStyle = c[2]; x.fillRect(X, Y, w, 2);
+      // Fenster
+      x.fillStyle = f < 0 ? "#3b4255" : "#2a2f55";
+      for (let fx = X + 6; fx + 6 <= X + w - 4; fx += 13) {
+        x.fillRect(fx, Y + 6, 6, 8);
+        x.fillStyle = "#fff6b0"; x.fillRect(fx, Y + 6, 2, 3);
+        x.fillStyle = f < 0 ? "#3b4255" : "#2a2f55";
+      }
+    }
+    function zeichnen() {
+      const hoeheSicht = kam;
+      const [oben, unten] = himmelFarben(hoeheSicht);
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, oben); g.addColorStop(1, unten);
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+
+      // Sterne werden mit der Höhe sichtbar
+      const sternA = K((hoeheSicht - 1300) / 900, 0, 1);
+      if (sternA > 0) {
+        for (const s of sterne) {
+          x.globalAlpha = sternA * (0.5 + 0.5 * Math.sin(zeit * 2 + s.p));
+          x.fillStyle = "#ffffff"; x.fillRect(s.x | 0, s.y | 0, s.g, s.g);
+        }
+        x.globalAlpha = 1;
+      }
+      // Mond oder Planet im All
+      if (hoeheSicht > 2000) {
+        const my = 120 + (hoeheSicht - 2000) * 0.05 % 200;
+        x.fillStyle = "#f3eccf"; x.fillRect(250, my - 18, 36, 36);
+        x.fillStyle = "#d8cfae"; x.fillRect(258, my - 8, 8, 8); x.fillRect(272, my + 4, 6, 6);
+      }
+
+      x.save();
+      if (wackeln > 0.3) x.translate(Math.round(R(-wackeln, wackeln)), Math.round(R(-wackeln, wackeln)));
+      // Welt mit Kamera und Zoom (Zoom um den Boden in der Mitte)
+      x.translate(W / 2, BODEN); x.scale(zoom, zoom); x.translate(-W / 2, -BODEN + kam);
+
+      // Wolken (in Weltkoordinaten verteilt, ziehen langsamer vorbei)
+      for (const w of wolken) {
+        const wy = BODEN - w.h - kam * 0.35;
+        x.drawImage(wolkeBild, Math.round(w.x), Math.round(wy + kam));
+      }
+      // Stadt im Hintergrund
+      for (const s of stadt) {
+        x.fillStyle = "#7d8fc7"; x.fillRect(Math.round(s.x), BODEN - s.h, s.w, s.h);
+        x.fillStyle = "#aab9e6";
+        for (let fy = BODEN - s.h + 6; fy < BODEN - 8; fy += 10) for (let fx = s.x + 4; fx < s.x + s.w - 4; fx += 8) if ((fx * 7 + fy * 3) % 5 < 2) x.fillRect(Math.round(fx), fy, 3, 4);
+      }
+      // Boden
+      x.fillStyle = "#58b947"; x.fillRect(-W, BODEN, W * 3, 10);
+      x.fillStyle = "#3d8a34"; x.fillRect(-W, BODEN + 10, W * 3, 4);
+      x.fillStyle = "#8b5a35"; x.fillRect(-W, BODEN + 14, W * 3, 400);
+      x.fillStyle = "#6f4527";
+      for (let i = -20; i < 40; i++) x.fillRect(i * 23 + 7, BODEN + 26 + (i % 3) * 14, 6, 4);
+
+      if (S) {
+        S.bloecke.forEach((b, i) => {
+          stockwerk(b.x, blockY(i), b.w, b.f, b.perfekt > 0.25);
+          if (b.perfekt > 0) { x.strokeStyle = "rgba(255,255,255," + (b.perfekt / 0.35) + ")"; x.lineWidth = 2; x.strokeRect(Math.round(b.x) - 2, blockY(i) - 2, Math.round(b.w) + 4, BH + 4); }
+        });
+        if (S.bloecke.length) {
+          // Tür im Fundament
+          const f = S.bloecke[0];
+          x.fillStyle = "#3b2a1c"; x.fillRect(Math.round(f.x + f.w / 2 - 8), BODEN - 16, 16, 16);
+          x.fillStyle = "#ffd34a"; x.fillRect(Math.round(f.x + f.w / 2 + 3), BODEN - 9, 2, 2);
+        }
+        if (S.bew && zustand !== "ende") {
+          const b = S.bew, y = blockY(S.bloecke.length);
+          // Hilfslinie (Schatten) auf dem Stockwerk darunter
+          stockwerk(b.x, y, b.w, b.f, false);
+        }
+        for (const f of S.fallend) {
+          x.save(); x.translate(f.x + f.w / 2, f.y + BH / 2); x.rotate(Math.round(f.rot * 8) / 8);
+          stockwerk(-f.w / 2, -BH / 2, f.w, f.f, false);
+          x.restore();
+        }
+      }
+      for (const t of teile) { x.fillStyle = t.f; x.fillRect(Math.round(t.x), Math.round(t.y), t.g, t.g); }
+      for (const p of pops) txt(p.s, p.x, p.y, { groesse: p.gross ? 12 : 10, schrift: "titel", farbe: p.gross ? "#ffd34a" : "#ffffff", schatten: "#141a33" });
+      x.restore();
+
+      if (blitz > 0) { x.fillStyle = "rgba(255,255,255," + blitz * 1.5 + ")"; x.fillRect(0, 0, W, H); }
+
+      if (zustand === "start") {
+        txt("TOWER", W / 2, 130, { groesse: 40, schrift: "titel", farbe: "#ffffff", schatten: "#ff6b6b", schattenAbstand: 5 });
+        txt("STACK", W / 2, 186, { groesse: 40, schrift: "titel", farbe: "#ffe066", schatten: "#8a7bff", schattenAbstand: 5 });
+        // kleiner Vorschau-Turm
+        for (let i = 0; i < 6; i++) stockwerk(W / 2 - 70 + Math.sin(i * 1.7) * 10, BODEN - (i + 1) * BH, 140 - i * 6, i % FARBEN.length, false);
+        if (Math.floor(zeit * 2.5) % 2) txt("Tippen oder Leertaste", W / 2, 270, { groesse: 18, farbe: "#141a33", schatten: "#ffffff" });
+        txt("Setz die Stockwerke genau aufeinander.", W / 2, 310, { groesse: 15, farbe: "#141a33", schatten: false });
+        txt("Was übersteht, fällt runter!", W / 2, 332, { groesse: 15, farbe: "#141a33", schatten: false });
+        if (rekord) txt("REKORD " + rekord, W / 2, 372, { groesse: 10, schrift: "titel", farbe: "#c94350", schatten: "#ffffff" });
+      } else if (zustand === "spiel" || zustand === "pause") {
+        txt(String(S.punkte), W / 2, 44, { groesse: 32, schrift: "titel", farbe: "#ffffff", schatten: "#141a33", schattenAbstand: 3 });
+        txt((S.bloecke.length - 1) + " Stockwerke", W / 2, 78, { groesse: 15, farbe: "#ffffff", schatten: "#141a33" });
+        x.fillStyle = "#141a33"; x.fillRect(W - 36, 8, 26, 26);
+        x.fillStyle = "#ffffff"; x.fillRect(W - 29, 14, 4, 14); x.fillRect(W - 21, 14, 4, 14);
+        tonSymbol();
+        if (zustand === "pause") {
+          x.fillStyle = "rgba(20,26,51,.7)"; x.fillRect(0, 0, W, H);
+          txt("PAUSE", W / 2, H / 2 - 20, { groesse: 24, schrift: "titel" });
+          txt("Tippen oder P zum Weiterbauen", W / 2, H / 2 + 24, { groesse: 16 });
+        }
+      } else if (zustand === "ende") {
+        const a = Math.min(1, endeT * 2);
+        x.fillStyle = "rgba(20,26,51," + 0.75 * a + ")"; x.fillRect(0, 40, W, 220);
+        txt("EINGESTÜRZT!", W / 2, 80, { groesse: 16, schrift: "titel", farbe: "#ff6b6b" });
+        txt(String(S.punkte), W / 2, 130, { groesse: 32, schrift: "titel", farbe: "#ffe066" });
+        txt((S.bloecke.length - 1) + " Stockwerke · " + S.perfekte + " perfekt", W / 2, 170, { groesse: 16 });
+        if (neuerRekord) { if (Math.floor(zeit * 4) % 2) txt("NEUER REKORD!", W / 2, 204, { groesse: 12, schrift: "titel", farbe: "#7bd88f" }); }
+        else txt("Rekord " + rekord, W / 2, 204, { groesse: 16, farbe: "#c7d0ff" });
+        if (endeT > 1) txt("Tippen für neuen Turm", W / 2, 238, { groesse: 18, farbe: "#ffe066" });
+      }
+    }
+    function tonSymbol() {
+      const X = 14, Y = H - 26;
+      x.fillStyle = "#141a33";
+      x.fillRect(X, Y + 4, 4, 6); x.fillRect(X + 4, Y + 2, 2, 10); x.fillRect(X + 6, Y, 2, 14);
+      if (T.an) { x.fillRect(X + 11, Y + 3, 2, 8); x.fillRect(X + 15, Y + 1, 2, 12); }
+      else { x.fillStyle = "#ff4d6d"; for (let i = 0; i < 8; i++) { x.fillRect(X + 10 + i, Y + 3 + i, 2, 2); x.fillRect(X + 17 - i, Y + 3 + i, 2, 2); } }
+    }
+
+    let vorher = performance.now();
+    function loop(jetzt) {
+      const dt = Math.min(0.05, (jetzt - vorher) / 1000); vorher = jetzt;
+      update(dt);
+      zeichnen();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+    window.__tb = { starten, absetzen, get S() { return S; }, get zustand() { return zustand; } };
+  })();
+  </script>
+</body>
+</html>

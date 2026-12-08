@@ -19,15 +19,20 @@ playnook/
 ├── data/versionen.js     Versionen und Änderungen (Seite "Neuigkeiten")
 ├── sdk/spiel-sdk.js      Verbindung zwischen Spiel und Plattform
 ├── sdk/retro.css         Gemeinsamer Retro-Look (Röhrenbildschirm-Linien, Pixel-Grafik)
+├── sdk/retro-kit.js      Baukasten für Pixel-Spiele (Leinwand, Text, Sprites, 8-Bit-Töne)
 ├── thumbs/               Vorschaubilder der Spiele (quadratisch)
 └── games/
     ├── _vorlage/         Vorlage für neue Spiele
-    ├── holperpiste/      Physik-Fahrspiel mit 30 Strecken, 3 Welten und Garage
+    ├── holperpiste/      Bumpy Ride: Physik-Fahrspiel mit 30 Strecken, 3 Welten und Garage
+    ├── sternenjaeger/    Star Hunter: Weltraum-Shooter mit Wellen und Bossen
+    ├── turmbau/          Tower Stack: Stockwerke stapeln
+    ├── wolkenhuepfer/    Cloud Hopper: endlos nach oben springen
+    ├── minenfeld/        Minefield: Minen-Rätsel mit drei Stufen
     ├── snake/            Snake mit vier Modi
-    ├── schlittenflug/    Weihnachtsspiel im Retro-Pixel-Look (mit 8-Bit-Musik)
-    ├── neon-brecher/     Block-Zertrümmerer mit Extras und Leveln
-    ├── puck-duell/       Air-Hockey gegen den Computer oder zu zweit
-    └── juwelenfieber/    Juwelen-Tauschpuzzle mit Spezialsteinen
+    ├── schlittenflug/    Sleigh Rush: Weihnachtsspiel im Retro-Pixel-Look (mit 8-Bit-Musik)
+    ├── neon-brecher/     Neon Breaker: Block-Zertrümmerer mit Extras und Leveln
+    ├── puck-duell/       Puck Duel: Air-Hockey gegen den Computer oder zu zweit
+    └── juwelenfieber/    Jewel Fever: Juwelen-Tauschpuzzle mit Spezialsteinen
 ```
 
 ## Design und Jahreszeiten
@@ -148,6 +153,8 @@ Alle Spiele sehen gleich retro aus. Dafür im `<head>` einbinden:
 ```
 
 `retro.css` legt feine Röhrenbildschirm-Linien über das Spiel und zeichnet Canvas-Grafik mit harten Pixeln.
+Spielnamen sind englisch (z.B. "Star Hunter"), der Ordnername darf deutsch bleiben.
+Für Pixel-Spiele mit fester Auflösung hilft `sdk/retro-kit.js` (siehe Kommentar in der Datei und z.B. `games/turmbau/`).
 Für Überschriften `"Press Start 2P"`, für Text `"Pixelify Sans"` verwenden. Für grobe Pixel den Canvas
 in kleinerer Auflösung zeichnen (z.B. halbe Grösse) und per CSS strecken.
 
@@ -184,7 +191,7 @@ git push -u origin main
 
 - [x] **Phase 1:** Plattform mit Startseite, Kategorien, Suche, Spielseite, Favoriten, Rekorden
 - [x] **Phase 2:** SDK für Spiele
-- [x] Eigene grössere Spiele hinzufügen (Schlittenflug, Neon-Brecher, Puck-Duell, Juwelenfieber, Holperpiste)
+- [x] Eigene grössere Spiele hinzufügen (Sleigh Rush, Neon Breaker, Puck Duel, Jewel Fever, Bumpy Ride, Star Hunter, Tower Stack, Cloud Hopper, Minefield)
 - [x] **Phase 3a:** Accounts mit Supabase, Favoriten und Rekorde auf allen Geräten
 - [ ] **Phase 3b:** Highscore-Ranglisten
 - [ ] **Phase 4:** GitHub Actions, eigene Domain, Docker für das Backend

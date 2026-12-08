@@ -1,5 +1,5 @@
 /*
-  Holperpiste – Physik
+  Bumpy Ride – Physik
   --------------------
   Eine kleine, eigene 2D-Fahrphysik:
     - Karosserie = starrer Körper (Position, Winkel, Drehgeschwindigkeit)
@@ -27,7 +27,7 @@
       huelle: [[-68, -4], [-60, -22], [-20, -26], [30, -26], [60, -16], [70, 2], [62, 12], [-62, 12]],
       kopf: [-4, -46, 13],
       raeder: [[-44, 14, 22], [46, 14, 22]],
-      feder: 820, daempf: 42, hub: 16,
+      feder: 330, daempf: 30, hub: 26,
       moment: 100000, maxW: 50, rueck: 0.55, luft: 7.5, griff: 1.0, wheelie: 0.45,
       werte: { tempo: 3, kraft: 3, griff: 3 }
     },
@@ -38,7 +38,7 @@
       huelle: [[-74, -10], [-66, -30], [-22, -34], [34, -34], [66, -22], [76, -6], [70, 8], [-70, 8]],
       kopf: [-6, -54, 13],
       raeder: [[-52, 24, 33], [54, 24, 33]],
-      feder: 760, daempf: 46, hub: 26,
+      feder: 300, daempf: 34, hub: 36,
       moment: 118000, maxW: 30, rueck: 0.6, luft: 6, griff: 1.1, wheelie: 0.4,
       werte: { tempo: 3, kraft: 4, griff: 4 }
     },
@@ -49,7 +49,7 @@
       huelle: [[-76, 0], [-70, -16], [-28, -20], [-8, -24], [40, -20], [74, -8], [78, 4], [66, 10], [-66, 10]],
       kopf: [-10, -40, 12],
       raeder: [[-48, 12, 20], [50, 12, 20]],
-      feder: 900, daempf: 44, hub: 12,
+      feder: 420, daempf: 32, hub: 20,
       moment: 76000, maxW: 64, rueck: 0.5, luft: 8.5, griff: 0.88, wheelie: 0.35,
       werte: { tempo: 5, kraft: 3, griff: 2 }
     },
@@ -60,7 +60,7 @@
       huelle: [[-70, -6], [-64, -26], [-30, -30], [-20, -40], [30, -40], [42, -26], [68, -20], [74, -2], [66, 10], [-64, 10]],
       kopf: [4, -58, 12],
       raeder: [[-46, 18, 26], [48, 18, 26]],
-      feder: 840, daempf: 48, hub: 20,
+      feder: 340, daempf: 34, hub: 30,
       moment: 112000, maxW: 36, rueck: 0.65, luft: 7, griff: 1.3, wheelie: 0.3,
       werte: { tempo: 2, kraft: 5, griff: 5 }
     }
@@ -255,6 +255,7 @@
     const c = Math.cos(Z.a), s = Math.sin(Z.a);
     const dxx = -s, dxy = c, pxx = c, pxy = s;
     let reaktion = 0, amBoden = false;
+    const ruheHub = M * G / (Z.r.length * A.feder); // Vorspannung je Rad
 
     /* Federn und Motor */
     for (let i = 0; i < Z.r.length; i++) {
@@ -268,9 +269,17 @@
       const rvx = R.vx - vax, rvy = R.vy - vay;
       const vd = rvx * dxx + rvy * dxy, vp = rvx * pxx + rvy * pxy;
       const KP = 42000, CP = 300;
-      let Fd = -A.feder * sd - A.daempf * vd;
+      // Feder mit Vorspannung: in Ruhe trägt sie das Auto, ohne einzusinken.
+      // Dämpfer: beim Ausfedern (vd > 0) stärker als beim Einfedern, wie bei echten Stossdämpfern.
+      let Fd = -A.feder * (sd - ruheHub) - A.daempf * (vd > 0 ? 1.35 : 0.75) * vd;
+      const einMax = A.hub * 0.85;
       if (sd > A.hub) Fd -= KP * (sd - A.hub) + CP * 0.3 * vd;
-      else if (sd < -A.hub * 0.7) Fd -= KP * (sd + A.hub * 0.7) + CP * 0.3 * vd;
+      else if (sd < -einMax + 8) {
+        // Gummipuffer: wird zum Ende des Federwegs schnell härter
+        const t = Math.min(1, (-einMax + 8 - sd) / 8);
+        Fd += A.feder * 6 * t * t * 8 * t;
+        if (sd < -einMax) Fd -= KP * (sd + einMax) + CP * 0.3 * vd;
+      }
       const Fp = -KP * sp - CP * vp;
       const Fx = Fd * dxx + Fp * pxx, Fy = Fd * dxy + Fp * pxy;
       R.vx += Fx / mR * H; R.vy += Fy / mR * H;
